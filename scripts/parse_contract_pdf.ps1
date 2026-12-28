@@ -930,6 +930,18 @@ function Clean-ContractValue {
     return $v.Trim(' ', ':', '|', '·', '•', '.')
 }
 
+function Clean-CompanyName {
+    param([string]$Raw)
+    if ([string]::IsNullOrWhiteSpace($Raw)) { return "" }
+    $s = $Raw
+    $s = $s -replace '[\s/|│·,:\-(]*?(?:사\s*업\s*자\s*(?:등\s*록\s*)?번\s*호|법\s*인\s*(?:등\s*록\s*)?번\s*호|대\s*표\s*자(?:\s*명)?|지\s*분\s*[률율]|출\s*자\s*비\s*율|주\s*소|소\s*재\s*지|전\s*화(?:\s*번\s*호)?|팩\s*스|F\s*A\s*X)(?:\s*[:：.\-]|$|\s).*$', ''
+    $s = $s -replace '[\s/|│·,:(\[（［-]*\d{3}\s*-\s*\d{2}\s*-\s*\d{5}[\s)\]）］]*.*$', ''
+    $s = $s -replace '[\s/|│·,:(\[（［-]*\d{6}\s*-\s*\d{7}[\s)\]）］]*.*$', ''
+    $s = $s -replace '[\s/|│·,:(\[（［-]+\d{10}[\s)\]）］]*.*$', ''
+    $s = $s -replace '[/|│·,:\-\s]+$', ''
+    return (Clean-ContractValue -Raw $s)
+}
+
 function Split-ContractNumber {
     param([string]$RawNo)
     $cleaned = Clean-ContractValue -Raw $RawNo
@@ -1347,7 +1359,7 @@ function Parse-G2BContractText {
         }
         elseif ($currentSection -eq "contractor") {
             if ($contractorName.Length -eq 0 -and $ln -match '^\s*(?:상\s*호(?:\s*명)?|업\s*체\s*명|법\s*인\s*명)\s*[:：.]?\s*(.+)$') {
-                $contractorName = Clean-ContractValue -Raw $Matches[1]
+                $contractorName = Clean-CompanyName -Raw $Matches[1]
             }
             if ($contractorBizNo.Length -eq 0 -and $ln -match '(\d{3})\s*-\s*(\d{2})\s*-\s*(\d{5})') {
                 $contractorBizNo = "$($Matches[1])-$($Matches[2])-$($Matches[3])"
@@ -1382,7 +1394,7 @@ function Parse-G2BContractText {
             '상\s*호\s*명',
             '상\s*호'
         )
-        $cCand = Clean-ContractValue -Raw $rawContractor
+        $cCand = Clean-CompanyName -Raw $rawContractor
         if ($cCand.Length -ge 2 -and $cCand -notmatch '^[<〈\[>]') {
             $contractorName = $cCand
         }
@@ -1856,9 +1868,7 @@ function Parse-G2BContractText {
             if ($mTail -match '(\d{3}\s*-\s*\d{2}\s*-\s*\d{5})') {
                 $mBiz = ($Matches[1] -replace '\s+', '')
             }
-            $mName = ($mTail -replace '\s*(?:사업자\s*등록\s*번호|사업자\s*번호|법인\s*등록\s*번호|대표\s*자(?:\s*명)?|지\s*분\s*[률율]|출\s*자\s*비\s*율|주\s*소|소\s*재\s*지|전\s*화(?:\s*번호)?)\b.*$', '')
-            $mName = ($mName -replace '\s*\d{3}\s*-\s*\d{2}\s*-\s*\d{5}.*$', '')
-            $mName = Clean-ContractValue -Raw $mName
+            $mName = Clean-CompanyName -Raw $mTail
             if ($mName.Length -ge 2) {
                 $mKey = ($mName -replace '\s+', '').ToLowerInvariant()
                 if (-not $seenMemberNames.Contains($mKey)) {

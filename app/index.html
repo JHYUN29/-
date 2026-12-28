@@ -1292,6 +1292,160 @@
     font-weight: 700;
   }
 
+  /* Company Filter Bar */
+  .company-filter-bar {
+    background: linear-gradient(180deg, #f8faff, #ffffff);
+    border: 1px solid #c7d2fe;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .company-filter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .company-check-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .company-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.14s ease;
+  }
+  .company-chip:hover {
+    border-color: #818cf8;
+    background: #eef2ff;
+  }
+  .company-chip.checked {
+    border-color: #6366f1;
+    background: #eef2ff;
+    color: #312e81;
+    font-weight: 700;
+  }
+  .company-chip input[type="checkbox"] {
+    accent-color: #4f46e5;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    margin: 0;
+  }
+  .company-chip-rem {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    font-weight: 700;
+  }
+  .company-chip-rem.over {
+    background: #fef2f2;
+    color: var(--up);
+    border-color: #fecaca;
+  }
+  .consortium-table tr.cons-row-selected td {
+    background: #eef2ff;
+  }
+  .completion-filter-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #c7d2fe;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .completion-filter-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .completion-month-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .month-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .month-chip:hover {
+    border-color: #10b981;
+    background: #ecfdf5;
+  }
+  .month-chip.active {
+    border-color: #059669;
+    background: #059669;
+    color: #fff;
+  }
+  .month-chip.active .month-chip-rem {
+    color: #d1fae5;
+  }
+  .month-chip-rem {
+    font-weight: 800;
+    color: #065f46;
+  }
+  .month-chip-rem.over {
+    color: var(--up);
+  }
+  .month-chip.active .month-chip-rem.over {
+    color: #fecaca;
+  }
+  .cy-end-tag {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .dday-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+  }
+  .dday-pill.soon {
+    background: #fff7ed;
+    color: #c2410c;
+    border-color: #fed7aa;
+  }
+  .dday-pill.past {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+  }
+
   /* Responsive */
   @media (max-width: 1024px) {
     .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1315,7 +1469,8 @@
     .btn,
     .toast,
     .drop-overlay,
-    .modal-backdrop { display: none !important; }
+    .modal-backdrop,
+    .company-filter-actions { display: none !important; }
     .app-header { position: static; border-bottom: 2px solid #0f172a; }
     .container { padding: 10px 0; max-width: 100%; }
     .workspace { display: block; }
@@ -1388,6 +1543,46 @@
     <div id="queueErrors" class="queue-errors"></div>
   </section>
 
+  <section id="companyFilterBar" class="company-filter-bar" style="display:none;">
+    <div class="company-filter-head">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong style="font-size:13.5px; color:#312e81;">🏢 법인별 청구잔액 조회</strong>
+        <span id="companyFilterStatus" class="badge badge-joint num">전체 법인</span>
+        <span id="companyFilterSummary" class="num" style="font-size:12.5px; color:#065f46; font-weight:700;"></span>
+      </div>
+      <div class="company-filter-actions" style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-xs btn-soft" onclick="selectAllCompanies()">전체 선택</button>
+        <button type="button" class="btn btn-xs" onclick="clearAllCompanies()">전체 해제</button>
+      </div>
+    </div>
+    <div id="companyCheckList" class="company-check-list"></div>
+    <div id="completionFilterRow" class="completion-filter-row">
+      <div class="completion-filter-controls">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:12.5px; color:#065f46;">📅 금차완료일 기준 조회</strong>
+          <select id="yearBasisSelect" class="year-select" style="border-color:#a7f3d0; color:#065f46; background:#f0fdf4;" title="금차년도 산정 기준 선택">
+            <option value="completion">금차완료일 기준</option>
+            <option value="start">착수·계약일 기준</option>
+          </select>
+          <select id="topYearSelect" class="year-select" title="조회 연도 선택"></select>
+          <select id="completionPeriodSelect" class="year-select" style="border-color:#cbd5e1; color:#334155;" title="금차완료일 기간 필터">
+            <option value="all">전체 기간</option>
+            <option value="upcoming">완료 예정 (오늘 이후)</option>
+            <option value="past">완료 경과 (오늘 이전)</option>
+            <option value="H1">상반기 (1~6월)</option>
+            <option value="H2">하반기 (7~12월)</option>
+            <option value="Q1">1분기 (1~3월)</option>
+            <option value="Q2">2분기 (4~6월)</option>
+            <option value="Q3">3분기 (7~9월)</option>
+            <option value="Q4">4분기 (10~12월)</option>
+          </select>
+        </div>
+        <div id="completionPeriodHint" class="num" style="font-size:11.5px; color:var(--ink-muted);"></div>
+      </div>
+      <div id="completionMonthList" class="completion-month-list"></div>
+    </div>
+  </section>
+
   <section class="kpi-strip">
     <div class="kpi-card">
       <div class="kpi-label">총 사업 / 문서</div>
@@ -1433,6 +1628,7 @@
           금차년도 기준:
           <select id="yearSelect" class="year-select"></select>
         </label>
+        <button class="btn btn-xs btn-soft" id="btnSortCompletion" title="금차완료일이 빠른 순서로 정렬">금차완료일순 정렬</button>
         <button class="btn btn-xs" id="btnToggleOverview">표 접기</button>
       </div>
     </div>
@@ -1456,6 +1652,9 @@
             <option value="name">용역명순</option>
             <option value="changeCount">변경횟수순</option>
             <option value="amount">현행금액순</option>
+            <option value="completionDateAsc">금차완료일 빠른순</option>
+            <option value="completionDateDesc">금차완료일 늦은순</option>
+            <option value="remainingDesc">청구잔액 큰순</option>
           </select>
         </div>
       </div>
@@ -1722,8 +1921,13 @@
     searchQuery: '',
     overviewCollapsed: false,
     selectedYear: String(new Date().getFullYear()),
+    yearBasis: 'completion', // 'completion' | 'start'
+    completionPeriod: 'all', // 'all' | 'upcoming' | 'past' | 'H1' | 'H2' | 'Q1'..'Q4'
+    completionMonth: 'all',  // 'all' | '01'..'12' | 'none'
     advancePayments: {},
     consortiums: {},
+    selectedCompanies: null, // null = all selected; [] = none selected; [keys] = active filter
+    availableCompanies: [],
     groups: []
   };
 
@@ -2374,6 +2578,11 @@
         if (startYear !== null && endYear === null) endYear = startYear;
         if (endYear !== null && startYear === null) startYear = endYear;
 
+        const completionDate = latestEnd || (lastStep.data['총괄완료일'] || '');
+        const compMatch = String(completionDate).match(/^(\d{4})-(\d{2})/);
+        const completionYear = compMatch ? parseInt(compMatch[1], 10) : (endYear !== null ? endYear : fiscalYear);
+        const completionMonth = compMatch ? compMatch[2] : '';
+
         return {
           phaseNum: phNum,
           label: phNum > 0 ? `${phNum}차` : (isLongTerm ? '기타/미분류' : '단년도 계약'),
@@ -2390,7 +2599,10 @@
           changeCount,
           fiscalYear,
           startYear,
-          endYear
+          endYear,
+          completionDate,
+          completionYear,
+          completionMonth
         };
       });
 
@@ -2414,7 +2626,7 @@
       })();
 
       const client = allSteps.map(s => s.data['발주처']).filter(Boolean).pop() || '';
-      const contractor = allSteps.map(s => s.data['계약상대자']).filter(Boolean).pop() || '';
+      const contractor = cleanCompanyName(allSteps.map(s => s.data['계약상대자']).filter(Boolean).pop() || '');
       const warnCount = allSteps.reduce((acc, s) => acc + s.warnings.length, 0);
       const changeCount = allSteps.filter(s => s.isChange).length;
       const latestDate = chronSteps.map(s => s.effDate).filter(Boolean).pop() || '';
@@ -2476,13 +2688,27 @@
       g.cy = computeCurrentYearInfo(g, state.selectedYear);
       g.adv = computeAdvanceInfo(g);
       g.consortium = computeConsortiumInfo(g);
+      g.compPeriodMatched = matchesCompletionPeriod(g.cy, state.completionPeriod);
+      g.compDateMatched = g.compPeriodMatched && matchesCompletionMonth(g.cy, state.completionMonth);
     }
-    if (state.selectedGroupId && !groups.some(g => g.id === state.selectedGroupId)) {
-      state.selectedGroupId = groups.length > 0 ? groups[0].id : null;
-      state.selectedPhase = 'all';
+    const allCompanies = collectAllCompanies(groups);
+    state.availableCompanies = allCompanies;
+    if (Array.isArray(state.selectedCompanies)) {
+      const validKeys = new Set(allCompanies.map(c => c.key));
+      state.selectedCompanies = state.selectedCompanies.filter(k => validKeys.has(k));
     }
-    if (!state.selectedGroupId && groups.length > 0) {
-      state.selectedGroupId = groups[0].id;
+    const selectedKeySet = Array.isArray(state.selectedCompanies) ? new Set(state.selectedCompanies) : null;
+    for (const g of groups) {
+      g.compView = computeGroupCompanyView(g, selectedKeySet);
+    }
+    const matchedGroups = groups.filter(g => g.compView && g.compView.matched);
+    if (matchedGroups.length > 0) {
+      if (!state.selectedGroupId || !matchedGroups.some(g => g.id === state.selectedGroupId)) {
+        state.selectedGroupId = matchedGroups[0].id;
+        state.selectedPhase = 'all';
+      }
+    } else {
+      state.selectedGroupId = null;
     }
   }
 
@@ -2494,12 +2720,19 @@
   function normalizePaymentEntry(entry) {
     if (!entry) return { items: [], returned: false, memberReturned: {}, updatedAt: '' };
     const returned = !!entry.returned;
-    const memberReturned = (entry.memberReturned && typeof entry.memberReturned === 'object') ? { ...entry.memberReturned } : {};
+    const rawMemberReturned = (entry.memberReturned && typeof entry.memberReturned === 'object') ? entry.memberReturned : {};
+    const memberReturned = {};
+    Object.keys(rawMemberReturned).forEach(k => {
+      if (!rawMemberReturned[k]) return;
+      memberReturned[k] = true;
+      const ck = cleanCompanyName(k);
+      if (ck) memberReturned[ck] = true;
+    });
     const updatedAt = entry.updatedAt ? String(entry.updatedAt) : '';
     if (Array.isArray(entry.items)) {
       const items = entry.items.map(it => ({
         id: it.id || uid(),
-        company: it.company ? String(it.company).trim() : '',
+        company: it.company ? cleanCompanyName(it.company) : '',
         type: it.type === '기성금' ? '기성금' : '선금',
         date: it.date ? String(it.date) : '',
         amount: Math.max(0, parseMoney(it.amount) || 0),
@@ -2534,7 +2767,7 @@
             members: parsedMembers.map((m, idx) => ({
               id: 'auto_' + idx,
               role: m.role === '대표사' ? '대표사' : (m.role === '도급사' ? '도급사' : (idx === 0 ? '대표사' : '도급사')),
-              name: String(m.name).trim(),
+              name: cleanCompanyName(m.name),
               share: (m.share !== null && m.share !== undefined && !isNaN(Number(m.share))) ? Number(m.share) : null,
               customCyAmt: null
             }))
@@ -2552,16 +2785,18 @@
     const advItems = (g.adv && g.adv.items) ? g.adv.items : [];
     const memberReturnedMap = (g.adv && g.adv.memberReturned) ? g.adv.memberReturned : {};
     const shareSum = cfg.members.reduce((a, m) => a + (Number(m.share) || 0), 0);
-    const memberNames = new Set(cfg.members.map(m => m.name));
+    const memberKeys = new Set(cfg.members.map(m => normCompanyKey(m.name)));
 
     const members = cfg.members.map(m => {
+      const cleanName = cleanCompanyName(m.name) || String(m.name || '').trim();
+      const mKey = normCompanyKey(cleanName);
       const shareNum = (m.share !== null && m.share !== undefined && m.share !== '' && !isNaN(Number(m.share))) ? Number(m.share) : null;
       const customAmt = (m.customCyAmt !== null && m.customCyAmt !== undefined && m.customCyAmt !== '') ? parseMoney(m.customCyAmt) : null;
       const cyAmt = customAmt !== null ? customAmt : (cyLatest !== null && shareNum !== null && shareNum > 0 ? Math.round((cyLatest * shareNum) / 100) : null);
       const initCyAmt = customAmt !== null ? customAmt : (cyInit !== null && shareNum !== null && shareNum > 0 ? Math.round((cyInit * shareNum) / 100) : null);
       const cyDelta = (cyAmt !== null && initCyAmt !== null) ? (cyAmt - initCyAmt) : null;
 
-      const mItems = advItems.filter(it => it.company === m.name);
+      const mItems = advItems.filter(it => it.company && normCompanyKey(it.company) === mKey);
       let advanceSum = 0, progressSum = 0;
       for (const it of mItems) {
         if (it.type === '기성금') progressSum += (it.amount || 0);
@@ -2572,13 +2807,13 @@
       const rawRemaining = cyAmt !== null ? (cyAmt - totalClaimed) : null;
       const isOver = rawRemaining !== null && rawRemaining < 0;
       const excessAmount = isOver ? Math.abs(rawRemaining) : 0;
-      const isReturned = isOver && !!memberReturnedMap[m.name];
+      const isReturned = isOver && !!(memberReturnedMap[cleanName] || memberReturnedMap[m.name]);
       const remaining = isReturned ? 0 : rawRemaining;
 
       return {
         id: m.id || uid(),
         role: m.role === '대표사' ? '대표사' : '도급사',
-        name: m.name,
+        name: cleanName,
         share: shareNum,
         customCyAmt: customAmt,
         cyAmt,
@@ -2597,7 +2832,7 @@
       };
     });
 
-    const unassignedItems = advItems.filter(it => !it.company || !memberNames.has(it.company));
+    const unassignedItems = advItems.filter(it => !it.company || !memberKeys.has(normCompanyKey(it.company)));
     const summaryText = members.map(m => `${m.role} ${m.name}${m.share !== null ? '(' + m.share + '%)' : ''}`).join(' / ');
     return {
       enabled: true,
@@ -2608,6 +2843,403 @@
       summaryText
     };
   }
+
+  function cleanCompanyName(raw) {
+    if (raw === null || raw === undefined) return '';
+    let s = String(raw).trim();
+    if (!s) return '';
+    s = s
+      .replace(/[\s/|│·,:\-(]*?(?:사\s*업\s*자\s*(?:등\s*록\s*)?번\s*호|법\s*인\s*(?:등\s*록\s*)?번\s*호|대\s*표\s*자(?:\s*명)?|지\s*분\s*[률율]|출\s*자\s*비\s*율|주\s*소|소\s*재\s*지|전\s*화(?:\s*번\s*호)?|팩\s*스|F\s*A\s*X)(?:\s*[:：.\-]|$|\s).*$/i, '')
+      .replace(/[\s/|│·,:(\[（［-]*\d{3}\s*-\s*\d{2}\s*-\s*\d{5}[\s)\]）］]*.*$/, '')
+      .replace(/[\s/|│·,:(\[（［-]*\d{6}\s*-\s*\d{7}[\s)\]）］]*.*$/, '')
+      .replace(/[\s/|│·,:(\[（［-]+\d{10}[\s)\]）］]*.*$/, '')
+      .replace(/[/|│·,:\-\s]+$/, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    return s;
+  }
+
+  function normCompanyKey(name) {
+    const raw = cleanCompanyName(name);
+    if (!raw) return '';
+    const stripped = raw
+      .replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\(합\)|합자회사|\(사\)|사단법인|\(재\)|재단법인/g, '')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+    return stripped || raw.replace(/\s+/g, '').toLowerCase();
+  }
+
+  function collectAllCompanies(groups) {
+    const map = new Map();
+    const ensure = (rawName) => {
+      const display = cleanCompanyName(rawName) || '법인 미상';
+      const key = normCompanyKey(display);
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          name: display,
+          groupIds: new Set(),
+          cyLatestSum: 0,
+          advSum: 0,
+          progSum: 0,
+          remSum: 0,
+          hasCy: false,
+          hasOverUnreturned: false
+        });
+      }
+      return map.get(key);
+    };
+
+    for (const g of groups) {
+      const cyMatched = !!(g.cy && g.cy.matched && g.cy.latestAmt !== null);
+      const dateMatched = !isCompletionFilterActive() || !!g.compDateMatched;
+      if (g.consortium && g.consortium.enabled) {
+        for (const m of g.consortium.members) {
+          const rec = ensure(m.name);
+          rec.groupIds.add(g.id);
+          if (cyMatched && dateMatched && m.cyAmt !== null) {
+            rec.hasCy = true;
+            rec.cyLatestSum += m.cyAmt;
+            rec.advSum += m.advanceSum || 0;
+            rec.progSum += m.progressSum || 0;
+            rec.remSum += (m.remaining !== null) ? m.remaining : m.cyAmt;
+            if (m.isOver && !m.isReturned) rec.hasOverUnreturned = true;
+          }
+        }
+      } else {
+        const rec = ensure((g.contractor || '').trim() || '법인 미상');
+        rec.groupIds.add(g.id);
+        if (cyMatched && dateMatched) {
+          rec.hasCy = true;
+          rec.cyLatestSum += g.cy.latestAmt;
+          if (g.adv) {
+            rec.advSum += g.adv.advanceSum || 0;
+            rec.progSum += g.adv.progressSum || 0;
+            rec.remSum += (g.adv.remaining !== null) ? g.adv.remaining : g.cy.latestAmt;
+            if (g.adv.isOver && !g.adv.isReturned) rec.hasOverUnreturned = true;
+          } else {
+            rec.remSum += g.cy.latestAmt;
+          }
+        }
+      }
+    }
+
+    return Array.from(map.values())
+      .map(r => ({
+        key: r.key,
+        name: r.name,
+        groupCount: r.groupIds.size,
+        cyLatestSum: r.cyLatestSum,
+        advSum: r.advSum,
+        progSum: r.progSum,
+        remSum: r.remSum,
+        hasCy: r.hasCy,
+        hasOverUnreturned: r.hasOverUnreturned
+      }))
+      .sort((a, b) => {
+        if (a.name === '법인 미상' && b.name !== '법인 미상') return 1;
+        if (b.name === '법인 미상' && a.name !== '법인 미상') return -1;
+        return (b.groupCount - a.groupCount) || (b.remSum - a.remSum) || a.name.localeCompare(b.name, 'ko');
+      });
+  }
+
+  function computeGroupCompanyView(g, selectedKeySet) {
+    const baseCyMatched = !!(g.cy && g.cy.matched && g.cy.latestAmt !== null);
+    const dateOk = !isCompletionFilterActive() || !!g.compDateMatched;
+    const fullView = (active) => ({
+      active,
+      companyMatched: true,
+      dateMatched: !!g.compDateMatched,
+      matched: dateOk,
+      isSubsetConsortium: false,
+      currentAmt: g.currentAmt,
+      cyMatched: baseCyMatched,
+      cyLatest: g.cy ? g.cy.latestAmt : null,
+      cyInit: g.cy ? g.cy.initAmt : null,
+      cyDelta: g.cy ? g.cy.delta : null,
+      advanceSum: g.adv ? g.adv.advanceSum : 0,
+      progressSum: g.adv ? g.adv.progressSum : 0,
+      totalClaimed: g.adv ? g.adv.totalClaimed : 0,
+      advanceCount: g.adv ? g.adv.advanceCount : 0,
+      progressCount: g.adv ? g.adv.progressCount : 0,
+      itemCount: g.adv ? g.adv.itemCount : 0,
+      ratio: g.adv ? g.adv.ratio : null,
+      remaining: g.adv && g.adv.remaining !== null ? g.adv.remaining : (baseCyMatched ? g.cy.latestAmt : null),
+      isOver: !!(g.adv && g.adv.isOver),
+      isReturned: !!(g.adv && g.adv.isReturned),
+      excessAmount: g.adv ? g.adv.excessAmount : 0,
+      returnedCount: (g.adv && g.adv.isReturned) ? 1 : 0,
+      unreturnedOverCount: (g.adv && g.adv.isOver && !g.adv.isReturned) ? 1 : 0,
+      memoSummary: g.adv ? g.adv.memoSummary : '',
+      tooltipText: g.adv ? g.adv.tooltipText : '',
+      shareLabel: '',
+      singleMemberName: ''
+    });
+
+    if (!selectedKeySet) return fullView(false);
+
+    if (g.consortium && g.consortium.enabled) {
+      const matchedMembers = g.consortium.members.filter(m => selectedKeySet.has(normCompanyKey(m.name)));
+      if (matchedMembers.length === 0) return { active: true, companyMatched: false, dateMatched: !!g.compDateMatched, matched: false };
+
+      const shareSum = matchedMembers.reduce((a, m) => a + (Number(m.share) || 0), 0);
+      const hasAnyCy = baseCyMatched && matchedMembers.some(m => m.cyAmt !== null);
+      const cyLatest = hasAnyCy ? matchedMembers.reduce((a, m) => a + (m.cyAmt || 0), 0) : null;
+      const hasAnyInit = baseCyMatched && matchedMembers.some(m => m.initCyAmt !== null);
+      const cyInit = hasAnyInit ? matchedMembers.reduce((a, m) => a + (m.initCyAmt || 0), 0) : null;
+      const cyDelta = (cyLatest !== null && cyInit !== null) ? (cyLatest - cyInit) : null;
+      const currentAmt = (g.currentAmt !== null && shareSum > 0)
+        ? Math.round((g.currentAmt * shareSum) / 100)
+        : (cyLatest !== null ? cyLatest : g.currentAmt);
+
+      const allMatchedItems = matchedMembers.flatMap(m => m.items || []);
+      let advanceSum = 0, progressSum = 0, advanceCount = 0, progressCount = 0;
+      for (const it of allMatchedItems) {
+        if (it.type === '기성금') { progressSum += it.amount || 0; progressCount++; }
+        else { advanceSum += it.amount || 0; advanceCount++; }
+      }
+      const totalClaimed = advanceSum + progressSum;
+      const ratio = (totalClaimed > 0 && cyLatest !== null && cyLatest > 0) ? (totalClaimed / cyLatest) * 100 : null;
+      const remaining = hasAnyCy ? matchedMembers.reduce((a, m) => a + (m.remaining !== null ? m.remaining : (m.cyAmt || 0)), 0) : null;
+      const returnedCount = matchedMembers.filter(m => m.isReturned).length;
+      const unreturnedOverCount = matchedMembers.filter(m => m.isOver && !m.isReturned).length;
+      const isOver = matchedMembers.some(m => m.isOver);
+      const isReturned = isOver && unreturnedOverCount === 0;
+      const excessAmount = matchedMembers.reduce((a, m) => a + (m.excessAmount || 0), 0);
+      const memos = allMatchedItems.map(it => it.memo).filter(Boolean);
+      const memoSummary = memos.length > 0 ? memos[memos.length - 1] : '';
+      const tooltipText = allMatchedItems.map(it => `${it.company ? '[' + it.company + '] ' : ''}[${it.type}]${it.date ? ' ' + it.date : ''} ${fmtWon(it.amount)}${it.memo ? ' — ' + it.memo : ''}`).join('\n');
+      const shareLabel = matchedMembers.map(m => `${m.name}${m.share !== null ? ' ' + m.share + '%' : ''}`).join(', ');
+
+      return {
+        active: true,
+        companyMatched: true,
+        dateMatched: !!g.compDateMatched,
+        matched: dateOk,
+        isSubsetConsortium: true,
+        currentAmt,
+        cyMatched: hasAnyCy,
+        cyLatest,
+        cyInit,
+        cyDelta,
+        advanceSum,
+        progressSum,
+        totalClaimed,
+        advanceCount,
+        progressCount,
+        itemCount: allMatchedItems.length,
+        ratio,
+        remaining,
+        isOver,
+        isReturned,
+        excessAmount,
+        returnedCount,
+        unreturnedOverCount,
+        memoSummary,
+        tooltipText,
+        shareLabel,
+        singleMemberName: matchedMembers.length === 1 ? matchedMembers[0].name : ''
+      };
+    }
+
+    const soleKey = normCompanyKey((g.contractor || '').trim() || '법인 미상');
+    if (!selectedKeySet.has(soleKey)) return { active: true, companyMatched: false, dateMatched: !!g.compDateMatched, matched: false };
+    return fullView(true);
+  }
+
+  function matchesCompletionPeriod(cy, period) {
+    if (!period || period === 'all') return true;
+    if (!cy || !cy.matched) return false;
+    const dt = cy.completionDate || '';
+    if (!dt) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    if (period === 'upcoming') return dt >= today;
+    if (period === 'past') return dt < today;
+    const mNum = cy.completionMonth ? parseInt(cy.completionMonth, 10) : 0;
+    if (!mNum) return false;
+    if (period === 'H1') return mNum >= 1 && mNum <= 6;
+    if (period === 'H2') return mNum >= 7 && mNum <= 12;
+    if (period === 'Q1') return mNum >= 1 && mNum <= 3;
+    if (period === 'Q2') return mNum >= 4 && mNum <= 6;
+    if (period === 'Q3') return mNum >= 7 && mNum <= 9;
+    if (period === 'Q4') return mNum >= 10 && mNum <= 12;
+    return true;
+  }
+
+  function matchesCompletionMonth(cy, month) {
+    if (!month || month === 'all') return true;
+    if (!cy || !cy.matched) return false;
+    if (month === 'none') return !cy.completionMonth;
+    return cy.completionMonth === month;
+  }
+
+  function isCompletionFilterActive() {
+    return (state.completionPeriod && state.completionPeriod !== 'all') || (state.completionMonth && state.completionMonth !== 'all');
+  }
+
+  function getPeriodLabel(period) {
+    const map = {
+      all: '전체 기간',
+      upcoming: '완료 예정',
+      past: '완료 경과',
+      H1: '상반기(1~6월)',
+      H2: '하반기(7~12월)',
+      Q1: '1분기',
+      Q2: '2분기',
+      Q3: '3분기',
+      Q4: '4분기'
+    };
+    return map[period] || '전체 기간';
+  }
+
+  function formatCompletionDateTag(dateStr, remaining) {
+    if (!dateStr) return `<div class="cy-end-tag">금차완료일 미기재</div>`;
+    const today = new Date().toISOString().slice(0, 10);
+    const days = diffDays(today, dateStr);
+    let pill = '';
+    if (remaining !== null && remaining > 0 && days !== null) {
+      if (days < 0) pill = `<span class="dday-pill past num">경과 ${Math.abs(days)}일</span>`;
+      else if (days === 0) pill = `<span class="dday-pill soon">오늘 마감</span>`;
+      else if (days <= 30) pill = `<span class="dday-pill soon num">D-${days}</span>`;
+      else pill = `<span class="dday-pill num">D-${days}</span>`;
+    }
+    return `<div class="cy-end-tag num">완료 ${esc(dateStr)}${pill}</div>`;
+  }
+
+  window.setCompletionMonth = function(m) {
+    if (m === 'all' || state.completionMonth === m) state.completionMonth = 'all';
+    else state.completionMonth = m;
+    renderAll();
+  };
+
+  function renderCompanyFilterBar() {
+    const bar = document.getElementById('companyFilterBar');
+    if (!bar) return;
+    const companies = state.availableCompanies || [];
+    if (state.groups.length === 0 || companies.length === 0) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'block';
+
+    const isAll = state.selectedCompanies === null;
+    const selSet = isAll ? null : new Set(state.selectedCompanies);
+    const checkedCount = isAll ? companies.length : companies.filter(c => selSet.has(c.key)).length;
+
+    const statusEl = document.getElementById('companyFilterStatus');
+    if (isAll) {
+      statusEl.textContent = `전체 ${companies.length}개 법인`;
+      statusEl.className = 'badge badge-joint num';
+    } else if (checkedCount === 0) {
+      statusEl.textContent = '선택 없음 (0개 법인)';
+      statusEl.className = 'badge badge-warn num';
+    } else {
+      statusEl.textContent = `선택 ${checkedCount} / ${companies.length}개 법인 · 지분 기준`;
+      statusEl.className = 'badge badge-joint num';
+    }
+
+    let selRem = 0, hasMatchedCy = false;
+    for (const g of state.groups) {
+      const cv = g.compView;
+      if (cv && cv.matched && cv.cyMatched && cv.remaining !== null) {
+        hasMatchedCy = true;
+        selRem += cv.remaining;
+      }
+    }
+    const sumEl = document.getElementById('companyFilterSummary');
+    if (!isAll && checkedCount === 0) {
+      sumEl.textContent = '확인할 법인을 선택해 주세요';
+      sumEl.style.color = 'var(--ink-muted)';
+    } else if (hasMatchedCy) {
+      sumEl.textContent = `금차 청구잔액 합계: ${fmtWon(selRem)}`;
+      sumEl.style.color = selRem < 0 ? 'var(--up)' : '#065f46';
+    } else {
+      sumEl.textContent = '선택 법인의 금차 해당 계약 없음';
+      sumEl.style.color = 'var(--ink-muted)';
+    }
+
+    const listEl = document.getElementById('companyCheckList');
+    listEl.innerHTML = companies.map(c => {
+      const checked = isAll || selSet.has(c.key);
+      return `<label class="company-chip ${checked ? 'checked' : ''}"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCompanySelection('${esc(c.key)}')"><span>${esc(c.name)}</span><span style="font-size:11px; color:var(--ink-muted);" class="num">(${c.groupCount}건)</span>${c.hasCy ? `<span class="company-chip-rem num ${c.remSum < 0 ? 'over' : ''}">잔액 ${fmtShortWon(c.remSum).replace(/^\+/, '')}</span>` : ''}</label>`;
+    }).join('');
+
+    // Completion-date monthly chips
+    const mListEl = document.getElementById('completionMonthList');
+    const hintEl = document.getElementById('completionPeriodHint');
+    if (mListEl && hintEl) {
+      const buckets = new Map();
+      let totalBucketCount = 0;
+      let totalBucketRem = 0;
+      for (const g of state.groups) {
+        const cv = g.compView;
+        if (!cv || !cv.companyMatched || !g.compPeriodMatched || !cv.cyMatched || cv.cyLatest === null) continue;
+        const bKey = (g.cy && g.cy.completionMonth) ? g.cy.completionMonth : 'none';
+        if (!buckets.has(bKey)) {
+          buckets.set(bKey, {
+            key: bKey,
+            label: bKey === 'none' ? '완료일 미기재' : `${parseInt(bKey, 10)}월`,
+            count: 0,
+            remSum: 0
+          });
+        }
+        const b = buckets.get(bKey);
+        const remVal = cv.remaining !== null ? cv.remaining : cv.cyLatest;
+        b.count++;
+        b.remSum += remVal;
+        totalBucketCount++;
+        totalBucketRem += remVal;
+      }
+
+      const sortedBuckets = Array.from(buckets.values()).sort((a, b) => {
+        if (a.key === 'none') return 1;
+        if (b.key === 'none') return -1;
+        return a.key.localeCompare(b.key);
+      });
+
+      const yrLabel = state.selectedYear === 'latest' ? '최신 차수' : `${state.selectedYear}년`;
+      const basisLabel = state.yearBasis === 'completion' ? '금차완료일 기준' : '착수·계약일 기준';
+      const activeMonthText = state.completionMonth === 'all'
+        ? ''
+        : ` · ${state.completionMonth === 'none' ? '완료일 미기재' : parseInt(state.completionMonth, 10) + '월'}`;
+      hintEl.textContent = `${basisLabel} ${yrLabel} · ${getPeriodLabel(state.completionPeriod)}${activeMonthText} (${totalBucketCount}건)`;
+
+      if (totalBucketCount === 0) {
+        mListEl.innerHTML = `<span style="font-size:11.5px; color:var(--ink-muted);">해당 조건의 금차완료일 계약이 없습니다.</span>`;
+      } else {
+        const allActive = state.completionMonth === 'all';
+        const allChip = `<button type="button" class="month-chip ${allActive ? 'active' : ''}" onclick="setCompletionMonth('all')"><span>전체</span><span class="num">(${totalBucketCount}건)</span><span class="month-chip-rem num ${totalBucketRem < 0 ? 'over' : ''}">${fmtShortWon(totalBucketRem).replace(/^\+/, '')}</span></button>`;
+        const monthChips = sortedBuckets.map(b => {
+          const active = state.completionMonth === b.key;
+          return `<button type="button" class="month-chip ${active ? 'active' : ''}" onclick="setCompletionMonth('${esc(b.key)}')"><span>${esc(b.label)}</span><span class="num">(${b.count})</span><span class="month-chip-rem num ${b.remSum < 0 ? 'over' : ''}">${fmtShortWon(b.remSum).replace(/^\+/, '')}</span></button>`;
+        }).join('');
+        mListEl.innerHTML = allChip + monthChips;
+      }
+    }
+  }
+
+  window.toggleCompanySelection = function(key) {
+    const allKeys = (state.availableCompanies || []).map(c => c.key);
+    const set = state.selectedCompanies === null ? new Set(allKeys) : new Set(state.selectedCompanies);
+    if (set.has(key)) set.delete(key);
+    else set.add(key);
+    if (set.size === allKeys.length && allKeys.length > 0) {
+      state.selectedCompanies = null;
+    } else {
+      state.selectedCompanies = Array.from(set);
+    }
+    renderAll();
+  };
+
+  window.selectAllCompanies = function() {
+    state.selectedCompanies = null;
+    renderAll();
+  };
+
+  window.clearAllCompanies = function() {
+    state.selectedCompanies = [];
+    renderAll();
+  };
 
   function computeAdvanceInfo(g) {
     const key = getAdvanceKey(g);
@@ -2664,6 +3296,12 @@
     if (targetYear === 'latest') {
       matchedPhases = [g.phases[g.phases.length - 1]];
       matchType = 'latest';
+    } else if (state.yearBasis === 'completion') {
+      const exactComp = g.phases.filter(p => p.completionYear === yr);
+      if (exactComp.length > 0) {
+        matchedPhases = exactComp;
+        matchType = 'completion';
+      }
     } else {
       const exact = g.phases.filter(p => p.fiscalYear === yr);
       if (exact.length > 0) {
@@ -2679,7 +3317,7 @@
     }
 
     if (matchedPhases.length === 0) {
-      return { matched: false, year: yr, matchType: 'none', phaseLabels: [], initAmt: null, latestAmt: null, delta: null, stepDeltas: [] };
+      return { matched: false, year: yr, matchType: 'none', phaseLabels: [], initAmt: null, latestAmt: null, delta: null, stepDeltas: [], completionDate: '', completionDates: [], completionMonth: '' };
     }
 
     let hasInit = false, hasLatest = false;
@@ -2701,10 +3339,20 @@
       }
     }
 
+    const completionDates = matchedPhases
+      .filter(p => p.completionDate)
+      .map(p => ({ label: p.label, date: p.completionDate }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const completionDate = completionDates.length > 0 ? completionDates[completionDates.length - 1].date : '';
+    const cm = String(completionDate).match(/^(\d{4})-(\d{2})/);
+    const completionMonth = cm ? cm[2] : '';
+
     const initAmt = hasInit ? initSum : null;
     const latestAmt = hasLatest ? latestSum : null;
     const delta = (initAmt !== null && latestAmt !== null) ? (latestAmt - initAmt) : null;
-    const effectiveYear = yr !== null ? yr : (matchedPhases[0].fiscalYear || 'latest');
+    const effectiveYear = yr !== null
+      ? yr
+      : ((state.yearBasis === 'completion' ? (matchedPhases[0].completionYear || matchedPhases[0].fiscalYear) : matchedPhases[0].fiscalYear) || 'latest');
     return {
       matched: true,
       year: yr,
@@ -2714,13 +3362,18 @@
       initAmt,
       latestAmt,
       delta,
-      stepDeltas
+      stepDeltas,
+      completionDate,
+      completionDates,
+      completionMonth
     };
   }
 
   function populateYearSelector() {
     const sel = document.getElementById('yearSelect');
-    if (!sel) return;
+    const topSel = document.getElementById('topYearSelect');
+    const basisSel = document.getElementById('yearBasisSelect');
+    const periodSel = document.getElementById('completionPeriodSelect');
     const nowYear = new Date().getFullYear();
     const yearSet = new Set([nowYear]);
     for (const g of state.groups) {
@@ -2728,22 +3381,27 @@
         if (p.fiscalYear) yearSet.add(p.fiscalYear);
         if (p.startYear) yearSet.add(p.startYear);
         if (p.endYear) yearSet.add(p.endYear);
+        if (p.completionYear) yearSet.add(p.completionYear);
       }
     }
     const years = Array.from(yearSet).sort((a, b) => b - a);
     const options = years.map(y => `<option value="${y}">${y}년${y === nowYear ? ' (올해)' : ''}</option>`);
     options.push(`<option value="latest">각 사업 최신 차수</option>`);
-    sel.innerHTML = options.join('');
+    const optHtml = options.join('');
     const validValues = new Set(years.map(String).concat(['latest']));
     if (!validValues.has(String(state.selectedYear))) {
       state.selectedYear = String(nowYear);
     }
-    sel.value = String(state.selectedYear);
+    if (sel) { sel.innerHTML = optHtml; sel.value = String(state.selectedYear); }
+    if (topSel) { topSel.innerHTML = optHtml; topSel.value = String(state.selectedYear); }
+    if (basisSel) basisSel.value = state.yearBasis;
+    if (periodSel) periodSel.value = state.completionPeriod;
   }
 
   /* -------------------- Rendering -------------------- */
   function renderAll() {
     recomputeGroups();
+    renderCompanyFilterBar();
     renderKpis();
     renderOverviewTable();
     renderSidebar();
@@ -2751,29 +3409,27 @@
   }
 
   function renderKpis() {
-    const groups = state.groups;
-    const totalDocs = state.docs.length;
-    const totalChanges = groups.reduce((a, g) => a + g.changeCount, 0);
-    const totalAmt = groups.reduce((a, g) => a + (g.currentAmt || 0), 0);
-    const totalWarns = groups.reduce((a, g) => a + g.warnCount, 0);
+    const isFiltered = state.selectedCompanies !== null;
+    const visibleGroups = state.groups.filter(g => !g.compView || g.compView.matched);
+    const filteredDocs = visibleGroups.reduce((a, g) => a + g.docCount, 0);
+    const totalChanges = visibleGroups.reduce((a, g) => a + g.changeCount, 0);
+    const totalAmt = visibleGroups.reduce((a, g) => a + ((g.compView ? g.compView.currentAmt : g.currentAmt) || 0), 0);
+    const totalWarns = visibleGroups.reduce((a, g) => a + g.warnCount, 0);
 
     let cyTotalInit = 0, cyTotalLatest = 0, cyMatchedCount = 0;
     let advSumTotal = 0, progSumTotal = 0, remTotal = 0;
     let returnedCount = 0, unreturnedOverCount = 0;
-    for (const g of groups) {
-      if (g.cy && g.cy.matched && g.cy.latestAmt !== null) {
+    for (const g of visibleGroups) {
+      const cv = g.compView;
+      if (cv && cv.cyMatched && cv.cyLatest !== null) {
         cyMatchedCount++;
-        cyTotalLatest += g.cy.latestAmt;
-        cyTotalInit += (g.cy.initAmt !== null ? g.cy.initAmt : g.cy.latestAmt);
-        if (g.adv) {
-          advSumTotal += g.adv.advanceSum || 0;
-          progSumTotal += g.adv.progressSum || 0;
-          remTotal += (g.adv.remaining !== null) ? g.adv.remaining : g.cy.latestAmt;
-          if (g.adv.isReturned) returnedCount++;
-          else if (g.adv.isOver) unreturnedOverCount++;
-        } else {
-          remTotal += g.cy.latestAmt;
-        }
+        cyTotalLatest += cv.cyLatest;
+        cyTotalInit += (cv.cyInit !== null ? cv.cyInit : cv.cyLatest);
+        advSumTotal += cv.advanceSum || 0;
+        progSumTotal += cv.progressSum || 0;
+        remTotal += (cv.remaining !== null) ? cv.remaining : cv.cyLatest;
+        returnedCount += cv.returnedCount || 0;
+        unreturnedOverCount += cv.unreturnedOverCount || 0;
       }
     }
     const claimedTotal = advSumTotal + progSumTotal;
@@ -2782,12 +3438,18 @@
     const cyAmtEl = document.getElementById('kpiCyAmt');
     const cyDeltaEl = document.getElementById('kpiCyDelta');
     const yrPrefix = state.selectedYear === 'latest' ? '최신 차수' : `금차년도(${state.selectedYear}년)`;
-    cyLabelEl.textContent = state.selectedYear === 'latest'
+    const filterSuffix = isFiltered ? ' (선택 법인)' : '';
+    const basisTag = state.yearBasis === 'completion' ? '완료일 기준' : '착수일 기준';
+    const monthTag = state.completionMonth !== 'all'
+      ? ` ${state.completionMonth === 'none' ? '완료일 미기재' : parseInt(state.completionMonth, 10) + '월 완료'}`
+      : '';
+    const periodTag = state.completionPeriod !== 'all' ? ` · ${getPeriodLabel(state.completionPeriod)}` : '';
+    cyLabelEl.textContent = (state.selectedYear === 'latest'
       ? '최신 차수 금차금액 합계'
-      : `금차년도(${state.selectedYear}년) 계약금액`;
+      : `금차년도(${state.selectedYear}년${monthTag}) 계약금액`) + filterSuffix;
     cyAmtEl.textContent = cyTotalLatest > 0 ? fmtShortWon(cyTotalLatest).replace(/^\+/, '') + '원' : '0원';
     if (cyMatchedCount === 0) {
-      cyDeltaEl.textContent = '해당 연도 계약 없음';
+      cyDeltaEl.textContent = (isFiltered || isCompletionFilterActive()) ? '조건에 해당하는 계약 없음' : '해당 연도 계약 없음';
       cyDeltaEl.style.color = 'var(--ink-light)';
     } else if (cyDelta !== 0) {
       cyDeltaEl.textContent = `${cyMatchedCount}건 · ${fmtDeltaWon(cyDelta, cyTotalInit)}`;
@@ -2797,24 +3459,26 @@
       cyDeltaEl.style.color = 'var(--ink-muted)';
     }
 
-    document.getElementById('kpiAdvLabel').textContent = `${yrPrefix} 선금·기성 합계`;
+    document.getElementById('kpiAdvLabel').textContent = `${yrPrefix}${monthTag} 선금·기성 합계${filterSuffix}`;
     document.getElementById('kpiAdvAmt').textContent = claimedTotal > 0 ? fmtShortWon(claimedTotal).replace(/^\+/, '') + '원' : '0원';
     const avgRatio = (claimedTotal > 0 && cyTotalLatest > 0) ? ((claimedTotal / cyTotalLatest) * 100).toFixed(1) + '%' : '-';
     document.getElementById('kpiAdvSub').textContent = claimedTotal > 0
       ? `선금 ${fmtShortWon(advSumTotal).replace(/^\+/, '')} · 기성 ${fmtShortWon(progSumTotal).replace(/^\+/, '')} (${avgRatio})`
       : '청구 내역 입력 전';
 
-    document.getElementById('kpiRemLabel').textContent = `${yrPrefix} 청구잔액 합계`;
+    document.getElementById('kpiRemLabel').textContent = `${yrPrefix}${monthTag} 청구잔액 합계${filterSuffix}`;
     const remEl = document.getElementById('kpiRemAmt');
     remEl.textContent = cyMatchedCount > 0 ? fmtShortWon(remTotal).replace(/^\+/, '') + '원' : '0원';
     remEl.style.color = remTotal < 0 ? 'var(--up)' : '#065f46';
-    let remSubText = '금차계약금 - 선금·기성';
+    let remSubText = `${basisTag}${periodTag}`;
     if (returnedCount > 0) remSubText += ` · 반환완료 ${returnedCount}건`;
     if (unreturnedOverCount > 0) remSubText += ` · 초과미반환 ${unreturnedOverCount}건`;
-    document.getElementById('kpiRemSub').textContent = cyMatchedCount > 0 ? remSubText : '해당 연도 계약 없음';
+    document.getElementById('kpiRemSub').textContent = cyMatchedCount > 0 ? remSubText : '해당 조건 계약 없음';
 
-    document.getElementById('kpiProjects').textContent = `${groups.length.toLocaleString('ko-KR')}건`;
-    document.getElementById('kpiDocsSub').textContent = `PDF ${totalDocs.toLocaleString('ko-KR')}건 · 변경 ${totalChanges.toLocaleString('ko-KR')}회`;
+    document.getElementById('kpiProjects').textContent = `${visibleGroups.length.toLocaleString('ko-KR')}건`;
+    document.getElementById('kpiDocsSub').textContent = isFiltered
+      ? `전체 ${state.groups.length}건 중 · PDF ${filteredDocs.toLocaleString('ko-KR')}건 · 변경 ${totalChanges.toLocaleString('ko-KR')}회`
+      : `PDF ${state.docs.length.toLocaleString('ko-KR')}건 · 변경 ${totalChanges.toLocaleString('ko-KR')}회`;
     document.getElementById('kpiTotalAmt').textContent = totalAmt > 0 ? fmtShortWon(totalAmt).replace(/^\+/, '') + '원' : '0원';
     document.getElementById('kpiWarnings').textContent = totalWarns.toLocaleString('ko-KR');
   }
@@ -2837,7 +3501,10 @@
       : `${list.length} / ${state.groups.length}건`;
 
     if (list.length === 0) {
-      body.innerHTML = `<div style="padding:20px; text-align:center; color:#94a3b8; font-size:12.5px;">검색·필터 조건에 맞는 사업이 없습니다.</div>`;
+      const msg = (state.selectedCompanies !== null && state.selectedCompanies.length === 0)
+        ? '상단에서 확인할 법인을 하나 이상 체크해 주세요.'
+        : (isCompletionFilterActive() ? '선택한 금차완료일 조건에 해당하는 사업이 없습니다.' : '검색·필터 조건에 맞는 사업이 없습니다.');
+      body.innerHTML = `<div style="padding:20px; text-align:center; color:#94a3b8; font-size:12.5px;">${msg}</div>`;
       return;
     }
 
@@ -2860,23 +3527,31 @@
 
       // Current-year amount & change cells
       const cy = g.cy || { matched: false };
+      const cv = g.compView || { cyMatched: !!(cy.matched && cy.latestAmt !== null), cyLatest: cy.latestAmt, cyInit: cy.initAmt, cyDelta: cy.delta, isSubsetConsortium: false, shareLabel: '', singleMemberName: '', advanceSum: 0, progressSum: 0, advanceCount: 0, progressCount: 0, itemCount: 0, totalClaimed: 0, memoSummary: '', tooltipText: '', ratio: null, remaining: null, isOver: false, isReturned: false, excessAmount: 0 };
       let cyAmtCell = '';
       let cyDeltaCell = '';
-      if (cy.matched && cy.latestAmt !== null) {
+      if (cv.cyMatched && cv.cyLatest !== null) {
         const tagText = cy.matchType === 'carryover'
           ? `${cy.phaseLabels.join(', ')} (이월)`
           : cy.phaseLabels.join(', ');
+        const shareBadge = cv.isSubsetConsortium
+          ? `<div style="margin-bottom:2px;"><span class="badge badge-joint" style="font-size:10px; padding:1px 5px;">${esc(cv.shareLabel)}</span></div>`
+          : '';
+        const fullRef = (cv.isSubsetConsortium && cy.latestAmt !== null)
+          ? ` <span style="font-size:10.5px; color:var(--ink-muted);">(전체 ${fmtShortWon(cy.latestAmt).replace(/^\+/, '')})</span>`
+          : '';
         cyAmtCell = `
+          ${shareBadge}
           <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:2px;">
             <span class="badge badge-long" style="font-size:10px; padding:1px 5px;">${esc(tagText)}</span>
-            <span style="font-size:11px; color:var(--ink-muted);">최초 ${fmtWon(cy.initAmt)}</span>
+            <span style="font-size:11px; color:var(--ink-muted);">최초 ${fmtWon(cv.cyInit)}</span>
           </div>
-          <strong class="num" style="color:#1e3a8a;">${fmtWon(cy.latestAmt)}</strong>
+          <strong class="num" style="color:#1e3a8a;">${fmtWon(cv.cyLatest)}</strong>${fullRef}
         `;
-        const cyDeltaBadge = cy.delta !== null && cy.delta !== 0
-          ? `<span class="badge ${cy.delta > 0 ? 'badge-up' : 'badge-down'} num">${fmtDeltaWon(cy.delta, cy.initAmt)}</span>`
+        const cyDeltaBadge = cv.cyDelta !== null && cv.cyDelta !== 0
+          ? `<span class="badge ${cv.cyDelta > 0 ? 'badge-up' : 'badge-down'} num">${fmtDeltaWon(cv.cyDelta, cv.cyInit)}</span>`
           : `<span class="badge badge-neutral">변동 없음</span>`;
-        const cyStepHtml = cy.stepDeltas && cy.stepDeltas.length > 0
+        const cyStepHtml = (!cv.isSubsetConsortium && cy.stepDeltas && cy.stepDeltas.length > 0)
           ? `<div class="cy-steps">${cy.stepDeltas.map(sd => `<span class="cy-step-tag ${sd.delta > 0 ? 'up' : 'down'} num">${esc(sd.label)} ${fmtShortWon(sd.delta)}</span>`).join('')}</div>`
           : '';
         cyDeltaCell = `${cyDeltaBadge}${cyStepHtml}`;
@@ -2886,42 +3561,58 @@
       }
 
       // Current-year advance & progress payment cells
-      const adv = g.adv || { items: [], itemCount: 0, advanceSum: 0, progressSum: 0, advanceCount: 0, progressCount: 0, totalClaimed: 0, memoSummary: '', tooltipText: '', ratio: null, remaining: null, isOver: false, isReturned: false, excessAmount: 0 };
       let advAmtCell = '';
       let remAmtCell = '';
-      if (cy.matched && cy.latestAmt !== null) {
-        const hasClaim = adv.totalClaimed > 0;
-        const ratioBadge = adv.ratio !== null ? `<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">${adv.ratio.toFixed(1)}%</span>` : '';
+      if (cv.cyMatched && cv.cyLatest !== null) {
+        const hasClaim = cv.totalClaimed > 0;
+        const ratioBadge = cv.ratio !== null ? `<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">${cv.ratio.toFixed(1)}%</span>` : '';
         const typeBadges = [];
-        if (adv.advanceCount > 0) typeBadges.push(`<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">선금 ${fmtShortWon(adv.advanceSum).replace(/^\+/, '')}(${adv.advanceCount})</span>`);
-        if (adv.progressCount > 0) typeBadges.push(`<span class="badge badge-prog num" style="font-size:10px; padding:1px 5px;">기성 ${fmtShortWon(adv.progressSum).replace(/^\+/, '')}(${adv.progressCount})</span>`);
+        if (cv.advanceCount > 0) typeBadges.push(`<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">선금 ${fmtShortWon(cv.advanceSum).replace(/^\+/, '')}(${cv.advanceCount})</span>`);
+        if (cv.progressCount > 0) typeBadges.push(`<span class="badge badge-prog num" style="font-size:10px; padding:1px 5px;">기성 ${fmtShortWon(cv.progressSum).replace(/^\+/, '')}(${cv.progressCount})</span>`);
+        const openAdvJs = (cv.isSubsetConsortium && cv.singleMemberName)
+          ? `openAdvanceModal('${esc(g.id)}', '${esc(cv.singleMemberName)}')`
+          : `openAdvanceModal('${esc(g.id)}')`;
         advAmtCell = `
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
-            <strong class="num" style="color:${hasClaim ? '#047857' : '#94a3b8'};">${hasClaim ? fmtWon(adv.totalClaimed) : '미입력 (0원)'}</strong>
+            <strong class="num" style="color:${hasClaim ? '#047857' : '#94a3b8'};">${hasClaim ? fmtWon(cv.totalClaimed) : '미입력 (0원)'}</strong>
             ${ratioBadge}
-            <button type="button" class="btn btn-xs" onclick="event.stopPropagation(); openAdvanceModal('${esc(g.id)}')">${adv.itemCount > 0 ? `관리 (${adv.itemCount}건)` : '입력'}</button>
+            <button type="button" class="btn btn-xs" onclick="event.stopPropagation(); ${openAdvJs}">${cv.itemCount > 0 ? `관리 (${cv.itemCount}건)` : '입력'}</button>
           </div>
           ${typeBadges.length > 0 ? `<div style="display:flex; gap:3px; flex-wrap:wrap; margin-top:2px;">${typeBadges.join('')}</div>` : ''}
-          ${adv.memoSummary ? `<div class="adv-memo-preview" title="${esc(adv.tooltipText)}">📝 ${esc(adv.memoSummary)}</div>` : ''}
+          ${cv.memoSummary ? `<div class="adv-memo-preview" title="${esc(cv.tooltipText)}">📝 ${esc(cv.memoSummary)}</div>` : ''}
         `;
-        if (adv.isOver && adv.isReturned) {
+        if (cv.isOver && cv.isReturned) {
+          const retAction = cv.isSubsetConsortium
+            ? (cv.singleMemberName
+              ? `<button type="button" class="btn btn-xs" onclick="event.stopPropagation(); toggleMemberReturned('${esc(g.id)}', '${esc(cv.singleMemberName)}')">반환 취소</button>`
+              : `<span style="font-size:10.5px; color:var(--ink-muted);">상세에서 법인별 취소</span>`)
+            : `<button type="button" class="btn btn-xs" onclick="event.stopPropagation(); toggleAdvanceReturned('${esc(g.id)}')">반환 취소</button>`;
           remAmtCell = `
             <strong class="num" style="color:#065f46;">0원</strong>
             <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:3px;">
-              <span class="badge badge-down num" style="font-size:10px;">반환완료 (${fmtShortWon(adv.excessAmount).replace(/^\+/, '')})</span>
-              <button type="button" class="btn btn-xs" onclick="event.stopPropagation(); toggleAdvanceReturned('${esc(g.id)}')">반환 취소</button>
+              <span class="badge badge-down num" style="font-size:10px;">반환완료 (${fmtShortWon(cv.excessAmount).replace(/^\+/, '')})</span>
+              ${retAction}
             </div>
           `;
-        } else if (adv.isOver && !adv.isReturned) {
+        } else if (cv.isOver && !cv.isReturned) {
+          const retAction = cv.isSubsetConsortium
+            ? (cv.singleMemberName
+              ? `<button type="button" class="btn btn-xs btn-soft" onclick="event.stopPropagation(); toggleMemberReturned('${esc(g.id)}', '${esc(cv.singleMemberName)}')">반환 처리</button>`
+              : `<span style="font-size:10.5px; color:var(--ink-muted);">상세에서 법인별 처리</span>`)
+            : `<button type="button" class="btn btn-xs btn-soft" onclick="event.stopPropagation(); toggleAdvanceReturned('${esc(g.id)}')">반환 처리</button>`;
           remAmtCell = `
-            <strong class="num" style="color:var(--up);">${fmtWon(adv.remaining)}</strong>
+            <strong class="num" style="color:var(--up);">${fmtWon(cv.remaining)}</strong>
             <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:3px;">
               <span class="badge badge-up" style="font-size:10px;">초과 미반환</span>
-              <button type="button" class="btn btn-xs btn-soft" onclick="event.stopPropagation(); toggleAdvanceReturned('${esc(g.id)}')">반환 처리</button>
+              ${retAction}
             </div>
           `;
         } else {
-          remAmtCell = `<strong class="num" style="color:#065f46;">${fmtWon(adv.remaining)}</strong>`;
+          remAmtCell = `<strong class="num" style="color:#065f46;">${fmtWon(cv.remaining)}</strong>`;
+        }
+        remAmtCell += formatCompletionDateTag(cy.completionDate, cv.remaining);
+        if (cy.completionDates && cy.completionDates.length > 1) {
+          remAmtCell += `<div style="font-size:10.5px; color:var(--ink-muted);">${cy.completionDates.map(x => `${esc(x.label)} ${esc(x.date)}`).join(' · ')}</div>`;
         }
       } else {
         advAmtCell = `<span style="color:#94a3b8; font-size:12px;">-</span>`;
@@ -2988,7 +3679,7 @@
             <th class="col-cy">금차년도(${esc(yrTitle)}) 계약금액</th>
             <th class="col-cy">금차년도 금액 변동사항</th>
             <th class="col-adv">금차 선금·기성 신청액</th>
-            <th class="col-adv">금차 청구잔액</th>
+            <th class="col-adv">금차 청구잔액 (금차완료일)</th>
             <th>계약기간 변화</th>
             <th>단계별 주요 변경 흐름</th>
           </tr>
@@ -3011,6 +3702,7 @@
   function getFilteredSortedGroups() {
     const q = state.searchQuery.trim().toLowerCase();
     let list = state.groups.filter(g => {
+      if (g.compView && !g.compView.matched) return false;
       if (state.filter === 'changed' && g.changeCount === 0) return false;
       if (state.filter === 'longterm' && !g.isLongTerm) return false;
       if (state.filter === 'warn' && g.warnCount === 0) return false;
@@ -3023,6 +3715,15 @@
         case 'name': return a.title.localeCompare(b.title, 'ko');
         case 'changeCount': return b.changeCount - a.changeCount || (b.latestDate || '').localeCompare(a.latestDate || '');
         case 'amount': return (b.currentAmt || 0) - (a.currentAmt || 0);
+        case 'completionDateAsc':
+          return ((a.cy && a.cy.completionDate) || '9999-99-99').localeCompare((b.cy && b.cy.completionDate) || '9999-99-99') || a.title.localeCompare(b.title, 'ko');
+        case 'completionDateDesc':
+          return ((b.cy && b.cy.completionDate) || '0000-00-00').localeCompare((a.cy && a.cy.completionDate) || '0000-00-00') || a.title.localeCompare(b.title, 'ko');
+        case 'remainingDesc': {
+          const ra = (a.compView && a.compView.cyMatched && a.compView.remaining !== null) ? a.compView.remaining : -Infinity;
+          const rb = (b.compView && b.compView.cyMatched && b.compView.remaining !== null) ? b.compView.remaining : -Infinity;
+          return (rb - ra) || a.title.localeCompare(b.title, 'ko');
+        }
         case 'latestDate':
         default:
           return (b.latestDate || '').localeCompare(a.latestDate || '') || a.title.localeCompare(b.title, 'ko');
@@ -3041,7 +3742,10 @@
       return;
     }
     if (list.length === 0) {
-      container.innerHTML = `<div style="padding:28px 14px; text-align:center; color:#94a3b8; font-size:12.5px;">검색 조건에 맞는 사업이 없습니다.</div>`;
+      const msg = (state.selectedCompanies !== null && state.selectedCompanies.length === 0)
+        ? '상단에서 확인할 법인을 선택해 주세요.'
+        : '검색 조건에 맞는 사업이 없습니다.';
+      container.innerHTML = `<div style="padding:28px 14px; text-align:center; color:#94a3b8; font-size:12.5px;">${msg}</div>`;
       return;
     }
 
@@ -3099,6 +3803,19 @@
     const g = state.groups.find(x => x.id === state.selectedGroupId);
 
     if (!g) {
+      if (state.groups.length > 0 && state.selectedCompanies !== null) {
+        panel.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🏢</div>
+            <h2>선택한 법인에 해당하는 계약이 없습니다</h2>
+            <p>상단 <strong>법인별 청구잔액 조회</strong> 체크박스에서 확인할 법인을 선택해 주세요.</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="selectAllCompanies()">전체 법인 보기</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
       panel.innerHTML = `
         <div class="empty-state">
           <div class="empty-icon">🗂️</div>
@@ -3194,6 +3911,7 @@
               ${g.adv.ratio !== null ? `<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">합계 ${g.adv.ratio.toFixed(1)}%</span>` : ''}
             </div>
             <div class="sum-main num" style="color:${(g.adv.isOver && !g.adv.isReturned) ? 'var(--up)' : '#065f46'};">잔액 ${fmtWon(g.adv.remaining)}</div>
+            ${g.cy.completionDate ? formatCompletionDateTag(g.cy.completionDate, g.adv.remaining) : ''}
             ${g.adv.isOver && g.adv.isReturned
               ? `<div class="sum-delta"><span class="badge badge-down num">초과분 ${fmtWon(g.adv.excessAmount)} 반환 완료</span><button type="button" class="btn btn-xs" onclick="toggleAdvanceReturned('${esc(g.id)}')">반환 취소</button></div>`
               : (g.adv.isOver
@@ -3263,9 +3981,11 @@
     const cons = g.consortium;
     const yrLabel = state.selectedYear === 'latest' ? '최신 차수' : `${state.selectedYear}년`;
     const shareWarn = Math.abs(cons.shareSum - 100) > 0.01;
+    const selSet = Array.isArray(state.selectedCompanies) ? new Set(state.selectedCompanies) : null;
     let sumCy = 0, sumAdv = 0, sumProg = 0, sumClaim = 0, sumRem = 0;
 
     const rows = cons.members.map(m => {
+      const isSel = selSet ? selSet.has(normCompanyKey(m.name)) : false;
       if (m.cyAmt !== null) sumCy += m.cyAmt;
       sumAdv += m.advanceSum;
       sumProg += m.progressSum;
@@ -3296,9 +4016,9 @@
       }
 
       return `
-        <tr>
+        <tr class="${isSel ? 'cons-row-selected' : ''}">
           <td style="white-space:nowrap;"><span class="badge ${m.role === '대표사' ? 'badge-joint' : 'badge-neutral'}">${esc(m.role)}</span></td>
-          <td><strong>${esc(m.name)}</strong>${m.customCyAmt !== null ? ` <span class="badge badge-neutral" style="font-size:10px;">직접입력</span>` : ''}</td>
+          <td><strong>${esc(m.name)}</strong>${isSel ? ` <span class="badge badge-joint" style="font-size:10px;">조회중</span>` : ''}${m.customCyAmt !== null ? ` <span class="badge badge-neutral" style="font-size:10px;">직접입력</span>` : ''}</td>
           <td class="num" style="white-space:nowrap;">${m.share !== null ? m.share + '%' : '-'}</td>
           <td class="num" style="white-space:nowrap;"><strong>${fmtWon(m.cyAmt)}</strong>${deltaBadge}</td>
           <td class="num" style="white-space:nowrap; color:#047857;">${fmtWon(m.advanceSum)}</td>
@@ -3328,6 +4048,7 @@
             <strong style="font-size:14px; color:#312e81;">협정(공동도급) 법인별 금차년도(${esc(yrLabel)}) 현황</strong>
             <span class="badge badge-joint">${esc(cons.mode)}</span>
             <span class="badge ${shareWarn ? 'badge-warn' : 'badge-down'} num">지분 합계 ${cons.shareSum}%</span>
+            ${g.cy && g.cy.completionDate ? `<span class="badge badge-neutral num">금차완료일 ${esc(g.cy.completionDate)}</span>` : ''}
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-xs" onclick="openConsortiumModal('${esc(g.id)}')">대표사·도급사 편집</button>
@@ -3665,7 +4386,7 @@
     document.getElementById('editDocId').value = doc.id;
     document.getElementById('editProjName').value = d['용역명'] || '';
     document.getElementById('editClient').value = d['발주처'] || '';
-    document.getElementById('editContractor').value = d['계약상대자'] || '';
+    document.getElementById('editContractor').value = cleanCompanyName(d['계약상대자'] || '');
     document.getElementById('editContractNo').value = d['계약번호'] || '';
     document.getElementById('editContractType').value = d['계약구분'] || '최초계약';
     document.getElementById('editPhase').value = d['장기계속차수'] ?? '';
@@ -4321,7 +5042,7 @@
           lines.push([
             g.title,
             d['발주처'] || g.client,
-            d['계약상대자'] || g.contractor,
+            cleanCompanyName(d['계약상대자'] || g.contractor),
             g.isLongTerm ? '장기계속' : '단년도',
             p.label,
             s.stepLabel,
@@ -4385,6 +5106,9 @@
       state.groupTitles = parsed.groupTitles || {};
       state.advancePayments = parsed.advancePayments || {};
       state.consortiums = parsed.consortiums || {};
+      state.selectedCompanies = null;
+      state.completionPeriod = 'all';
+      state.completionMonth = 'all';
       state.selectedGroupId = null;
       state.selectedPhase = 'all';
       saveState();
@@ -4640,6 +5364,9 @@
     state.groupTitles = {};
     state.advancePayments = {};
     state.consortiums = {};
+    state.selectedCompanies = null;
+    state.completionPeriod = 'all';
+    state.completionMonth = 'all';
     state.selectedGroupId = null;
     state.selectedPhase = 'all';
     recomputeGroups();
@@ -4702,6 +5429,9 @@
     state.groupTitles = {};
     state.advancePayments = {};
     state.consortiums = {};
+    state.selectedCompanies = null;
+    state.completionPeriod = 'all';
+    state.completionMonth = 'all';
     state.selectedGroupId = null;
     state.selectedPhase = 'all';
     localStorage.removeItem(STORAGE_KEY);
@@ -4712,7 +5442,30 @@
 
   document.getElementById('yearSelect').addEventListener('change', e => {
     state.selectedYear = e.target.value;
+    state.completionMonth = 'all';
     renderAll();
+  });
+  document.getElementById('topYearSelect').addEventListener('change', e => {
+    state.selectedYear = e.target.value;
+    state.completionMonth = 'all';
+    renderAll();
+  });
+  document.getElementById('yearBasisSelect').addEventListener('change', e => {
+    state.yearBasis = e.target.value;
+    state.completionMonth = 'all';
+    renderAll();
+  });
+  document.getElementById('completionPeriodSelect').addEventListener('change', e => {
+    state.completionPeriod = e.target.value;
+    state.completionMonth = 'all';
+    renderAll();
+  });
+  document.getElementById('btnSortCompletion').addEventListener('click', () => {
+    state.sortBy = state.sortBy === 'completionDateAsc' ? 'completionDateDesc' : 'completionDateAsc';
+    document.getElementById('sortSelect').value = state.sortBy;
+    document.getElementById('btnSortCompletion').textContent = state.sortBy === 'completionDateAsc' ? '금차완료일 빠른순 ↑' : '금차완료일 늦은순 ↓';
+    renderOverviewTable();
+    renderSidebar();
   });
 
   document.getElementById('btnToggleOverview').addEventListener('click', () => {

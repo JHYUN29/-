@@ -302,6 +302,11 @@ Assert-True ($pCons.data["공동도급여부"] -eq $true) "Consortium 공동도�
 Assert-True (@($pCons.data["공동수급체"]).Count -eq 2) "Consortium has 2 members" "count=$(@($pCons.data['공동수급체']).Count)"
 Assert-True ($pCons.data["공동수급체"][0].role -eq "대표사" -and $pCons.data["공동수급체"][0].name -eq "주식회사 엔브이" -and $pCons.data["공동수급체"][0].share -eq 60) "Consortium member 1 (대표사 60%)"
 Assert-True ($pCons.data["공동수급체"][1].role -eq "도급사" -and $pCons.data["공동수급체"][1].name -eq "주식회사 지오플랜" -and $pCons.data["공동수급체"][1].share -eq 40) "Consortium member 2 (도급사 40%)"
+Assert-True ($pCons.data["계약상대자"] -eq "주식회사 엔브이") "Consortium 계약상대자 strips 사업자등록번호" "got '$($pCons.data['계약상대자'])'"
+$cleanedSpaced = Clean-CompanyName -Raw "(주)알이디 사 업 자 등 록 번 호 : 123-45-67890 대표자 홍길동"
+Assert-True ($cleanedSpaced -eq "(주)알이디") "Clean-CompanyName strips spaced 사업자등록번호 label" "got '$cleanedSpaced'"
+$cleanedParen = Clean-CompanyName -Raw "주식회사 엔브이 (608-86-07403)"
+Assert-True ($cleanedParen -eq "주식회사 엔브이") "Clean-CompanyName strips parenthesized bizNo" "got '$cleanedParen'"
 
 # 5. Synthetic minimal valid PDF native extraction test
 $pdfContentStream = "BT /F1 12 Tf 72 720 Td (Contract No: 20250501234-00) Tj 0 -18 Td (Amount: 55,000,000) Tj 0 -18 Td (Date: 2025-05-01) Tj ET"
