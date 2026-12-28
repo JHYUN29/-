@@ -1,0 +1,4796 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나라장터 변경계약 흐름 정리기</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-sub: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --ink: #1e293b;
+    --ink-muted: #64748b;
+    --ink-light: #94a3b8;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --primary-border: #bfdbfe;
+    --up: #dc2626;
+    --up-soft: #fef2f2;
+    --up-border: #fecaca;
+    --down: #059669;
+    --down-soft: #ecfdf5;
+    --down-border: #a7f3d0;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --warn-border: #fde68a;
+    --purple: #6d28d9;
+    --purple-soft: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+    --font: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; }
+
+  /* Header */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .header-inner {
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 17px;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-sub); border-color: #94a3b8; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-soft {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+  .btn-soft:hover { background: #dbeafe; }
+  .btn-danger-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--up);
+    padding: 5px 8px;
+  }
+  .btn-danger-ghost:hover { background: var(--up-soft); border-color: var(--up-border); }
+  .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .btn-xs { padding: 2px 7px; font-size: 11px; border-radius: 5px; }
+
+  /* Container */
+  .container {
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 16px 20px 40px;
+  }
+
+  /* Compact Dropzone + Progress */
+  .upload-bar {
+    background: var(--surface);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    transition: all 0.15s ease;
+  }
+  .upload-bar.drag-over {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .upload-text {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .upload-emoji {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .upload-text strong { display: block; font-size: 13.5px; color: #0f172a; }
+  .upload-text span { font-size: 12px; color: var(--ink-muted); }
+  .upload-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .progress-wrap {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--primary-border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .progress-wrap.active { display: block; }
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 6px;
+    color: #0f172a;
+    font-weight: 600;
+  }
+  .progress-track {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #60a5fa);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+  .queue-errors {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--up);
+    background: var(--up-soft);
+    border: 1px solid var(--up-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    display: none;
+  }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 15px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-card.cy {
+    border-color: var(--primary-border);
+    background: linear-gradient(180deg, #f8fbff, #ffffff);
+  }
+  .kpi-card.adv {
+    border-color: #a7f3d0;
+    background: linear-gradient(180deg, #f0fdf4, #ffffff);
+  }
+  .kpi-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+  }
+  .kpi-card.warn .kpi-value { color: var(--warn); }
+  .kpi-card.primary .kpi-value { color: var(--primary); }
+  .kpi-sub { font-size: 11px; color: var(--ink-light); margin-top: 2px; }
+
+  /* Main 2-column Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* Left Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 120px);
+    position: sticky;
+    top: 76px;
+    overflow: hidden;
+  }
+  .sidebar-head {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-sub);
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    outline: none;
+    font-size: 13px;
+  }
+  .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  .filter-chips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .chip {
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .sort-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+  .sort-select {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    background: var(--surface);
+    font-size: 11.5px;
+    color: var(--ink);
+  }
+  .project-list {
+    overflow-y: auto;
+    padding: 8px;
+    flex: 1;
+  }
+  .proj-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: all 0.13s ease;
+  }
+  .proj-item:hover { border-color: var(--primary-border); background: #f8fbff; }
+  .proj-item.selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .proj-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #0f172a;
+    margin-bottom: 4px;
+    word-break: keep-all;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .proj-meta {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .proj-badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .proj-amount-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .proj-amount { font-weight: 800; font-size: 13px; color: #0f172a; }
+
+  /* Badges & Pills */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-init { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .badge-change { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+  .badge-long { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+  .badge-warn { background: var(--warn-soft); color: #b45309; border-color: var(--warn-border); }
+  .badge-up { background: var(--up-soft); color: var(--up); border-color: var(--up-border); }
+  .badge-down { background: var(--down-soft); color: var(--down); border-color: var(--down-border); }
+  .badge-neutral { background: #f8fafc; color: var(--ink-muted); border-color: var(--border); }
+
+  /* Right Detail Panel */
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    min-height: 520px;
+    padding: 20px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 68px 24px;
+    color: var(--ink-muted);
+  }
+  .empty-icon {
+    font-size: 46px;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+  .empty-state h2 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    color: #0f172a;
+  }
+  .empty-state p {
+    margin: 0 auto 20px;
+    max-width: 520px;
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+
+  .detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .detail-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .detail-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+  }
+  .detail-sub {
+    margin-top: 6px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+  .detail-sub strong { color: var(--ink); }
+
+  /* Summary Cards */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .sum-card {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .sum-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+  .sum-flow {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 3px;
+  }
+  .sum-main {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .sum-delta { margin-top: 5px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* Tabs */
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .tab-group {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 8px;
+    gap: 2px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 13px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .phase-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .phase-btn {
+    padding: 5px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .phase-btn.active {
+    background: var(--purple-soft);
+    border-color: var(--purple-border);
+    color: var(--purple);
+  }
+
+  /* Timeline View */
+  .phase-section {
+    margin-bottom: 24px;
+  }
+  .phase-section:last-child { margin-bottom: 0; }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: linear-gradient(90deg, #f5f3ff, #f8fafc);
+    border: 1px solid var(--purple-border);
+    border-left: 4px solid var(--purple);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .phase-header h3 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #4c1d95;
+  }
+  .phase-header-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .tl-connector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0 3px 26px;
+    color: var(--ink-light);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .tl-connector .arrow {
+    width: 24px;
+    height: 22px;
+    border-radius: 99px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .tl-card {
+    border: 1px solid var(--border);
+    border-left: 4px solid #64748b;
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tl-card.is-change { border-left-color: var(--primary); }
+  .tl-card.has-warn { border-color: var(--warn-border); border-left-color: var(--warn); }
+  .tl-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .tl-card-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tl-date { font-weight: 800; font-size: 14px; color: #0f172a; }
+  .tl-cno {
+    font-size: 12px;
+    color: var(--ink-muted);
+    background: var(--surface-sub);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  .tl-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tl-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  /* Diff Table */
+  .diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .diff-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 6px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .diff-table tr:last-child td { border-bottom: none; }
+  .diff-before { color: var(--ink-muted); text-decoration: line-through; text-decoration-color: #cbd5e1; }
+  .diff-after { font-weight: 700; color: #0f172a; }
+
+  .snapshot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 8px;
+  }
+  .snap-item .k { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+  .snap-item .v { font-size: 13px; color: #0f172a; font-weight: 700; margin-top: 1px; }
+
+  .reason-box {
+    background: #f8fafc;
+    border-left: 3px solid var(--primary);
+    padding: 7px 11px;
+    font-size: 12.5px;
+    color: #334155;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 8px;
+  }
+  .warn-box {
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    color: #92400e;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .tl-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  /* Matrix Comparison Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 1080px;
+  }
+  .matrix-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+  .matrix-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .matrix-table tr:last-child td { border-bottom: none; }
+  .matrix-table tr.phase-divider td {
+    background: #f5f3ff;
+    color: #4c1d95;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .cell-changed-up { background: var(--up-soft); }
+  .cell-changed-down { background: var(--down-soft); }
+  .cell-changed-warn { background: var(--warn-soft); }
+  .cell-changed-info { background: var(--primary-soft); }
+  .cell-sub { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .cell-sub.up { color: var(--up); }
+  .cell-sub.down { color: var(--down); }
+  .cell-sub.warn { color: #b45309; }
+
+  /* Top Overview Comparison Table */
+  .overview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .overview-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-sub);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .overview-body {
+    overflow-x: auto;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  .overview-card.collapsed .overview-body {
+    display: none;
+  }
+  .overview-card.collapsed .overview-head {
+    border-bottom: none;
+  }
+  .overview-table {
+    width: 100%;
+    min-width: 1440px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .overview-table th.col-cy {
+    background: #e0edff;
+    color: #1e40af;
+  }
+  .overview-table td.col-cy {
+    background: #f8fbff;
+  }
+  .overview-table tbody tr:hover td.col-cy {
+    background: #eff6ff;
+  }
+  .overview-table tbody tr.selected td.col-cy {
+    background: #dbeafe;
+  }
+  .cy-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 4px;
+  }
+  .cy-step-tag {
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: #334155;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cy-step-tag.up { color: var(--up); border-color: var(--up-border); background: var(--up-soft); }
+  .cy-step-tag.down { color: var(--down); border-color: var(--down-border); background: var(--down-soft); }
+  .year-select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #334155;
+    font-weight: 700;
+  }
+  .year-select {
+    padding: 4px 8px;
+    border: 1px solid var(--primary-border);
+    border-radius: 6px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .proj-cy-row {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dotted var(--primary-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    color: #1e40af;
+    font-weight: 600;
+  }
+  .overview-table th.col-adv {
+    background: #ecfdf5;
+    color: #065f46;
+  }
+  .overview-table td.col-adv {
+    background: #f7fef9;
+  }
+  .overview-table tbody tr:hover td.col-adv {
+    background: #ecfdf5;
+  }
+  .overview-table tbody tr.selected td.col-adv {
+    background: #d1fae5;
+  }
+  .adv-memo-preview {
+    font-size: 11px;
+    color: #475569;
+    margin-top: 4px;
+    max-width: 190px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .adv-memo-box {
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #d1fae5;
+    font-size: 11.5px;
+    color: #334155;
+    word-break: keep-all;
+    white-space: pre-wrap;
+  }
+  .adv-quick-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .adv-preview-box {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .adv-preview-box .k { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+  .adv-preview-box .v { font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+  .adv-return-box {
+    display: none;
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .adv-return-box.show { display: block; }
+  .adv-return-options {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .adv-return-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .badge-prog {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #bae6fd;
+  }
+  .badge-joint {
+    background: #e0e7ff;
+    color: #3730a3;
+    border-color: #c7d2fe;
+  }
+  .consortium-card {
+    background: linear-gradient(180deg, #fafbff, #ffffff);
+    border: 1px solid #c7d2fe;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .consortium-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .consortium-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 780px;
+  }
+  .consortium-table th {
+    background: #eef2ff;
+    color: #312e81;
+    font-weight: 700;
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid #c7d2fe;
+    white-space: nowrap;
+  }
+  .consortium-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .consortium-table tfoot td {
+    background: #f8fafc;
+    font-weight: 800;
+    border-top: 2px solid var(--border-strong);
+    border-bottom: none;
+  }
+  .cons-member-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 96px 145px 32px;
+    gap: 6px;
+    align-items: center;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+  }
+  .cons-member-row input,
+  .cons-member-row select {
+    padding: 5px 7px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 12px;
+    width: 100%;
+    background: #fff;
+    color: #0f172a;
+  }
+  .adv-item-row.with-company {
+    grid-template-columns: 124px 80px 128px 126px 1fr 30px;
+  }
+  .adv-grid-head {
+    display: grid;
+    grid-template-columns: 88px 134px 136px 1fr 32px;
+    gap: 6px;
+    padding: 0 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .adv-grid-head.with-company {
+    grid-template-columns: 124px 80px 128px 126px 1fr 30px;
+  }
+  .adv-member-preview {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .adv-member-chip {
+    font-size: 11px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    color: #312e81;
+    border-radius: 6px;
+    padding: 3px 8px;
+  }
+  .adv-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .adv-item-row {
+    display: grid;
+    grid-template-columns: 88px 134px 136px 1fr 32px;
+    gap: 6px;
+    align-items: center;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+  }
+  .adv-item-row input,
+  .adv-item-row select {
+    padding: 5px 7px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 12px;
+    width: 100%;
+    background: #fff;
+    color: #0f172a;
+  }
+  .adv-item-row input:focus,
+  .adv-item-row select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .adv-mini-list {
+    margin-top: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .adv-mini-item {
+    font-size: 11.5px;
+    background: #fff;
+    border: 1px solid #d1fae5;
+    border-radius: 6px;
+    padding: 5px 8px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .adv-mini-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 600px) {
+    .adv-item-row { grid-template-columns: 1fr 1fr; }
+    .adv-item-row .adv-col-memo { grid-column: 1 / -1; }
+  }
+  .overview-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 9px 11px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+  .overview-table td {
+    padding: 10px 11px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .overview-table tr:last-child td { border-bottom: none; }
+  .overview-table tbody tr {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .overview-table tbody tr:hover { background: #f8fbff; }
+  .overview-table tbody tr.selected { background: var(--primary-soft); }
+  .overview-table tbody tr.selected td:first-child {
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  .flow-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .flow-step-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: #334155;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .flow-step-chip strong { color: var(--primary); font-weight: 700; }
+  .flow-arrow {
+    color: var(--ink-light);
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  /* Full-window Drag Overlay */
+  .drop-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(37, 99, 235, 0.14);
+    backdrop-filter: blur(2px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .drop-overlay.visible { display: flex; }
+  .drop-overlay-box {
+    background: var(--surface);
+    border: 3px dashed var(--primary);
+    border-radius: 18px;
+    padding: 40px 56px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .drop-overlay-box strong { display: block; font-size: 20px; color: var(--primary); margin-bottom: 6px; }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 90;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-sub);
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; }
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: var(--surface-sub);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .form-field { display: flex; flex-direction: column; gap: 4px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label { font-size: 12px; font-weight: 700; color: #334155; }
+  .form-field input, .form-field select, .form-field textarea {
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .raw-pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 14px;
+    border-radius: 8px;
+    font-family: Consolas, 'D2Coding', monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 55vh;
+    overflow-y: auto;
+    margin: 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    z-index: 120;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Storage Notice */
+  .autosave-pill {
+    font-size: 11px;
+    color: var(--down);
+    background: var(--down-soft);
+    border: 1px solid var(--down-border);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-weight: 700;
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .workspace { grid-template-columns: 1fr; }
+    .sidebar { position: static; max-height: 360px; }
+  }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* Print styles */
+  @media print {
+    body { background: #fff; font-size: 11px; }
+    .app-header .header-actions,
+    .upload-bar,
+    .progress-wrap,
+    .sidebar,
+    .controls-bar .tab-group,
+    .tl-actions,
+    .btn,
+    .toast,
+    .drop-overlay,
+    .modal-backdrop { display: none !important; }
+    .app-header { position: static; border-bottom: 2px solid #0f172a; }
+    .container { padding: 10px 0; max-width: 100%; }
+    .workspace { display: block; }
+    .detail-panel { border: none; box-shadow: none; padding: 0; }
+    .tl-card { break-inside: avoid; box-shadow: none; }
+    .phase-header { break-after: avoid; }
+    .kpi-strip { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .kpi-card { padding: 8px; }
+    .overview-body { max-height: none !important; overflow: visible !important; }
+    .overview-card { break-inside: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div id="dropOverlay" class="drop-overlay">
+  <div class="drop-overlay-box">
+    <strong>여기에 전자계약서 PDF를 놓으세요</strong>
+    <span>여러 파일을 순서 상관없이 한꺼번에 올리면 자동 분류·정렬됩니다.</span>
+  </div>
+</div>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">흐</div>
+      <div>
+        <h1>나라장터 변경계약 흐름 정리기</h1>
+        <p>전자계약서 PDF를 무작위로 올려도 사업·차수·변경이력별로 자동 정리합니다</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="autosavePill" class="autosave-pill" style="display:none;">자동 저장됨</span>
+      <button class="btn" id="btnSample" title="장기계속·단년도 예시 데이터를 불러와 기능을 체험합니다">샘플 체험</button>
+      <button class="btn" id="btnExportCsv">CSV(엑셀) 내보내기</button>
+      <button class="btn" id="btnExportJson">JSON 저장</button>
+      <button class="btn" id="btnImportJson">JSON 불러오기</button>
+      <button class="btn" id="btnPrint">인쇄 / PDF 저장</button>
+      <button class="btn btn-danger-ghost" id="btnClearAll" title="모든 데이터를 초기화합니다">전체 초기화</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section id="uploadBar" class="upload-bar">
+    <div class="upload-text">
+      <div class="upload-emoji">📄</div>
+      <div>
+        <strong>나라장터 전자계약서 PDF를 여기로 끌어다 놓으세요 (순서 무관)</strong>
+        <span>텍스트 PDF는 즉시 추출하며, 스캔본 PDF는 Windows 내장 한국어 OCR로 자동 인식합니다.</span>
+      </div>
+    </div>
+    <div class="upload-btns">
+      <input type="file" id="fileInput" multiple accept=".pdf,application/pdf" style="display:none;">
+      <input type="file" id="folderInput" webkitdirectory directory multiple accept=".pdf,application/pdf" style="display:none;">
+      <input type="file" id="jsonInput" accept=".json,application/json" style="display:none;">
+      <button class="btn btn-primary" id="btnAddFiles">+ PDF 파일 추가</button>
+      <button class="btn btn-soft" id="btnAddFolder">폴더째 불러오기</button>
+    </div>
+  </section>
+
+  <section id="progressWrap" class="progress-wrap">
+    <div class="progress-head">
+      <span id="progressLabel">PDF 분석 준비 중...</span>
+      <span id="progressCount" class="num">0 / 0</span>
+    </div>
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+    <div id="queueErrors" class="queue-errors"></div>
+  </section>
+
+  <section class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-label">총 사업 / 문서</div>
+      <div class="kpi-value num" id="kpiProjects">0건</div>
+      <div class="kpi-sub num" id="kpiDocsSub">PDF 0건 · 변경 0회</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">총괄/전체 계약금액</div>
+      <div class="kpi-value num" id="kpiTotalAmt">0원</div>
+      <div class="kpi-sub">각 사업 총괄(최신) 기준</div>
+    </div>
+    <div class="kpi-card cy">
+      <div class="kpi-label" id="kpiCyLabel">금차년도(2026년) 계약금액</div>
+      <div class="kpi-value num" id="kpiCyAmt" style="color:var(--primary);">0원</div>
+      <div class="kpi-sub num" id="kpiCyDelta">변동 없음</div>
+    </div>
+    <div class="kpi-card adv">
+      <div class="kpi-label" id="kpiAdvLabel">금차년도 선금신청 합계</div>
+      <div class="kpi-value num" id="kpiAdvAmt" style="color:#047857;">0원</div>
+      <div class="kpi-sub num" id="kpiAdvSub">신청 0건</div>
+    </div>
+    <div class="kpi-card adv">
+      <div class="kpi-label" id="kpiRemLabel">금차년도 청구잔액 합계</div>
+      <div class="kpi-value num" id="kpiRemAmt" style="color:#065f46;">0원</div>
+      <div class="kpi-sub num" id="kpiRemSub">금차계약금 - 선금신청액</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">확인 필요(경고)</div>
+      <div class="kpi-value num" id="kpiWarnings">0</div>
+      <div class="kpi-sub">OCR·누락 항목 확인</div>
+    </div>
+  </section>
+
+  <section id="overviewSection" class="overview-card" style="display:none;">
+    <div class="overview-head">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <strong style="font-size:14.5px; color:#0f172a;">전체 계약별 변경 내용 한눈에 비교</strong>
+        <span id="overviewCount" class="badge badge-neutral num">0개 사업</span>
+        <span style="font-size:12px; color:var(--ink-muted);">행을 클릭하면 아래 상세 타임라인이 바로 전환됩니다</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <label class="year-select-wrap">
+          금차년도 기준:
+          <select id="yearSelect" class="year-select"></select>
+        </label>
+        <button class="btn btn-xs" id="btnToggleOverview">표 접기</button>
+      </div>
+    </div>
+    <div class="overview-body" id="overviewBody"></div>
+  </section>
+
+  <section class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <input type="text" id="searchInput" class="search-input" placeholder="사업명, 발주처, 계약번호, 파일명, 변경사유 검색">
+        <div class="filter-chips" id="filterChips">
+          <button class="chip active" data-filter="all">전체</button>
+          <button class="chip" data-filter="changed">변경있음</button>
+          <button class="chip" data-filter="longterm">장기계속</button>
+          <button class="chip" data-filter="warn">확인필요</button>
+        </div>
+        <div class="sort-row">
+          <span id="sidebarCount">사업 0건</span>
+          <select id="sortSelect" class="sort-select">
+            <option value="latestDate">최근 계약일순</option>
+            <option value="name">용역명순</option>
+            <option value="changeCount">변경횟수순</option>
+            <option value="amount">현행금액순</option>
+          </select>
+        </div>
+      </div>
+      <div class="project-list" id="projectList"></div>
+    </aside>
+
+    <section class="detail-panel" id="detailPanel"></section>
+  </section>
+</main>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>계약 정보 수동 수정</h3>
+      <button class="btn btn-sm" onclick="closeModal('editModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editDocId">
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>용역명 (계약건명)</label>
+          <input type="text" id="editProjName">
+        </div>
+        <div class="form-field">
+          <label>발주처 (수요기관)</label>
+          <input type="text" id="editClient">
+        </div>
+        <div class="form-field">
+          <label>계약상대자 (수급인)</label>
+          <input type="text" id="editContractor">
+        </div>
+        <div class="form-field">
+          <label>계약번호</label>
+          <input type="text" id="editContractNo" placeholder="예: 20250312345-01">
+        </div>
+        <div class="form-field">
+          <label>계약구분</label>
+          <select id="editContractType">
+            <option value="최초계약">최초계약</option>
+            <option value="변경계약">변경계약</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>장기계속 차수 (비우면 단년도/전체)</label>
+          <input type="number" id="editPhase" min="1" step="1" placeholder="예: 1, 2">
+        </div>
+        <div class="form-field">
+          <label>변경 차수 (최초=0, 1차변경=1...)</label>
+          <input type="number" id="editChangeRev" min="0" step="1" placeholder="예: 0, 1, 2">
+        </div>
+        <div class="form-field">
+          <label>당초 계약일</label>
+          <input type="date" id="editContractDate">
+        </div>
+        <div class="form-field">
+          <label>변경 계약일</label>
+          <input type="date" id="editChangeDate">
+        </div>
+        <div class="form-field">
+          <label>착수일</label>
+          <input type="date" id="editStartDate">
+        </div>
+        <div class="form-field">
+          <label>완료일 (금차 완수일)</label>
+          <input type="date" id="editEndDate">
+        </div>
+        <div class="form-field">
+          <label>총괄 완료일 (장기계속)</label>
+          <input type="date" id="editTotalEndDate">
+        </div>
+        <div class="form-field">
+          <label>계약보증금 (원)</label>
+          <input type="text" id="editDeposit" placeholder="숫자만 또는 콤마 포함">
+        </div>
+        <div class="form-field">
+          <label>금차 계약금액 (원)</label>
+          <input type="text" id="editCurAmt" placeholder="예: 150,000,000">
+        </div>
+        <div class="form-field">
+          <label>총괄 계약금액 (원, 장기계속)</label>
+          <input type="text" id="editTotAmt" placeholder="예: 350,000,000">
+        </div>
+        <div class="form-field full">
+          <label>변경사유 / 비고</label>
+          <textarea id="editReason" rows="3"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('editModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveEditDoc()">저장 및 흐름 재계산</button>
+    </div>
+  </div>
+</div>
+
+<!-- Raw Text Modal -->
+<div id="rawModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="rawModalTitle">원문 텍스트 보기</h3>
+      <button class="btn btn-sm" onclick="closeModal('rawModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div id="rawMeta" style="font-size:12px; color:#475569; margin-bottom:10px;"></div>
+      <pre id="rawPre" class="raw-pre"></pre>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('rawModal')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Merge / Move Modal -->
+<div id="mergeModal" class="modal-backdrop">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h3 id="mergeModalTitle">사업 병합</h3>
+      <button class="btn btn-sm" onclick="closeModal('mergeModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <p id="mergeModalDesc" style="margin:0 0 12px; font-size:13px; color:#334155;"></p>
+      <div class="form-field">
+        <label>대상 사업 선택</label>
+        <select id="mergeTargetSelect"></select>
+      </div>
+      <input type="hidden" id="mergeMode">
+      <input type="hidden" id="mergeSourceId">
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('mergeModal')">취소</button>
+      <button class="btn btn-primary" onclick="confirmMergeOrMove()">적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- Advance Payment Modal -->
+<div id="advanceModal" class="modal-backdrop">
+  <div class="modal" style="max-width:820px;">
+    <div class="modal-head">
+      <h3 id="advModalTitle">금차년도 선금·기성금 청구 내역 관리</h3>
+      <button class="btn btn-sm" onclick="closeModal('advanceModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="advGroupId">
+      <input type="hidden" id="advKey">
+      <input type="hidden" id="advCyAmt">
+      <input type="hidden" id="advFocusCompany">
+      <div id="advModalDesc" style="font-size:12.5px; color:#334155; margin-bottom:10px; font-weight:600;"></div>
+      <div class="adv-preview-box">
+        <div>
+          <div class="k">금차 현행 계약금액</div>
+          <div class="v num" id="advPreviewContract">-</div>
+        </div>
+        <div>
+          <div class="k">선금·기성 합계 (비율)</div>
+          <div class="v num" id="advPreviewAdvance" style="color:#047857;">0원</div>
+          <div id="advPreviewSub" class="num" style="font-size:11px; color:#64748b; margin-top:2px;">선금 0 · 기성 0</div>
+        </div>
+        <div>
+          <div class="k">예상 청구잔액</div>
+          <div class="v num" id="advPreviewRemain" style="color:#065f46;">-</div>
+        </div>
+      </div>
+      <div id="advMemberPreview" class="adv-member-preview" style="display:none;"></div>
+      <div id="advReturnBox" class="adv-return-box">
+        <div id="advReturnMsg" style="font-size:12.5px; font-weight:700; color:#92400e;"></div>
+        <div class="adv-return-options">
+          <label><input type="radio" name="advReturnRadio" value="false" checked onchange="updateAdvancePreview()"> 미반환 (초과 마이너스 표시)</label>
+          <label><input type="radio" name="advReturnRadio" value="true" onchange="updateAdvancePreview()"> 반환 완료 (청구잔액 0원 처리)</label>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <span style="font-size:12.5px; font-weight:700; color:#334155;">선금 · 기성금 청구 내역 (여러 건 추가 가능)</span>
+        <div class="adv-quick-btns" style="margin-top:0;">
+          <button type="button" class="btn btn-xs btn-soft" onclick="addAdvanceRow('선금', 30)">+ 선금 30%</button>
+          <button type="button" class="btn btn-xs btn-soft" onclick="addAdvanceRow('선금', 50)">+ 선금 50%</button>
+          <button type="button" class="btn btn-xs btn-soft" onclick="addAdvanceRow('선금', 70)">+ 선금 70%</button>
+          <button type="button" class="btn btn-xs" onclick="addAdvanceRow('선금', 0)">+ 선금 추가</button>
+          <button type="button" class="btn btn-xs" style="border-color:#7dd3fc; color:#0369a1; background:#f0f9ff;" onclick="addAdvanceRow('기성금', 0)">+ 기성금 추가</button>
+        </div>
+      </div>
+      <div id="advGridHead" class="adv-grid-head">
+        <span>구분</span>
+        <span>신청일</span>
+        <span>금액 (원)</span>
+        <span>메모 (회차, 보증서, 특이사항)</span>
+        <span></span>
+      </div>
+      <div id="advItemsList" class="adv-item-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('advanceModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveAdvancePayment()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Consortium (공동도급/협정) Modal -->
+<div id="consortiumModal" class="modal-backdrop">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head">
+      <h3>협정(공동도급) 대표사 · 도급사 설정</h3>
+      <button class="btn btn-sm" onclick="closeModal('consortiumModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="consGroupId">
+      <div id="consModalDesc" style="font-size:12.5px; color:#334155; margin-bottom:10px; font-weight:600;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--surface-sub); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:#0f172a; cursor:pointer;">
+          <input type="checkbox" id="consEnabled" onchange="toggleConsortiumFields()"> 공동도급(협정) 계약 사용
+        </label>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="font-size:12px; font-weight:700; color:#334155;">도급방식:</label>
+          <select id="consMode" style="padding:4px 8px; border:1px solid var(--border-strong); border-radius:6px; font-size:12.5px;">
+            <option value="공동이행방식">공동이행방식</option>
+            <option value="분담이행방식">분담이행방식</option>
+            <option value="혼합방식">혼합방식</option>
+          </select>
+        </div>
+      </div>
+      <div id="consMembersWrap">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <span id="consShareSummary" class="badge badge-neutral num">지분 합계 0%</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-soft" onclick="addConsortiumRow('대표사')">+ 대표사 추가</button>
+            <button type="button" class="btn btn-xs btn-soft" onclick="addConsortiumRow('도급사')">+ 도급사 추가</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:92px 1fr 96px 145px 32px; gap:6px; padding:0 8px 4px; font-size:11px; font-weight:700; color:#64748b;">
+          <span>역할</span>
+          <span>법인명</span>
+          <span>지분율 (%)</span>
+          <span>금차금액 직접입력</span>
+          <span></span>
+        </div>
+        <div id="consMembersList" class="adv-item-list"></div>
+        <div style="font-size:11.5px; color:#64748b;">* <strong>금차금액 직접입력</strong>을 비워두면 금차년도 전체 계약금액 × 지분율(%)로 자동 계산됩니다. (분담이행 등 지분율과 다를 때만 직접 입력하세요.)</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('consortiumModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveConsortium()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'g2b_contract_change_flow_v1';
+
+  const state = {
+    docs: [],
+    groupTitles: {},
+    selectedGroupId: null,
+    selectedPhase: 'all',
+    viewMode: 'timeline', // 'timeline' | 'matrix' | 'files'
+    filter: 'all',        // 'all' | 'changed' | 'longterm' | 'warn'
+    sortBy: 'latestDate', // 'latestDate' | 'name' | 'changeCount' | 'amount'
+    searchQuery: '',
+    overviewCollapsed: false,
+    selectedYear: String(new Date().getFullYear()),
+    advancePayments: {},
+    consortiums: {},
+    groups: []
+  };
+
+  /* -------------------- Utilities -------------------- */
+  function uid() {
+    return 'd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function toArr(v) {
+    if (!v) return [];
+    return Array.isArray(v) ? v : [v];
+  }
+  function parseMoney(val) {
+    if (val === null || val === undefined || val === '') return null;
+    if (typeof val === 'number' && !isNaN(val)) return Math.round(val);
+    const cleaned = String(val).replace(/[^\d-]/g, '');
+    if (!cleaned || cleaned === '-') return null;
+    const n = parseInt(cleaned, 10);
+    return isNaN(n) ? null : n;
+  }
+  function fmtWon(val) {
+    if (val === null || val === undefined || isNaN(val)) return '-';
+    return Number(val).toLocaleString('ko-KR') + '원';
+  }
+  function fmtShortWon(val) {
+    if (val === null || val === undefined || isNaN(val)) return '-';
+    const abs = Math.abs(val);
+    const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+    if (abs >= 100000000) {
+      const eok = abs / 100000000;
+      return sign + (eok >= 10 ? eok.toFixed(1) : eok.toFixed(2)).replace(/\.?0+$/, '') + '억';
+    }
+    if (abs >= 10000) {
+      const man = Math.round(abs / 10000);
+      return sign + man.toLocaleString('ko-KR') + '만';
+    }
+    return sign + abs.toLocaleString('ko-KR') + '원';
+  }
+  function fmtDeltaWon(delta, base) {
+    if (delta === null || delta === undefined || isNaN(delta)) return '';
+    const sign = delta > 0 ? '+' : '';
+    let pct = '';
+    if (base && base > 0) {
+      const p = (delta / base) * 100;
+      pct = ' (' + (p > 0 ? '+' : '') + p.toFixed(1) + '%)';
+    }
+    return sign + Number(delta).toLocaleString('ko-KR') + '원' + pct;
+  }
+  function parseIsoDate(str) {
+    if (!str || typeof str !== 'string') return null;
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+  function diffDays(d1, d2) {
+    const a = parseIsoDate(d1);
+    const b = parseIsoDate(d2);
+    if (!a || !b) return null;
+    return Math.round((b.getTime() - a.getTime()) / 86400000);
+  }
+  function periodDays(start, end) {
+    const d = diffDays(start, end);
+    return d === null ? null : d + 1;
+  }
+  function normalizeProjectKey(name) {
+    if (!name) return '';
+    let s = String(name);
+    s = s.replace(/[\(\[\{（［]\s*(?:제\s*)?\d+\s*차\s*변\s*경\s*[\)\]\}）］]/g, ' ');
+    s = s.replace(/[\(\[\{（［]\s*변\s*경\s*(?:제\s*)?\d+\s*차?\s*[\)\]\}）］]/g, ' ');
+    s = s.replace(/(?:제\s*)?\d+\s*차\s*변\s*경(?:\s*계\s*약\s*서?)?/g, ' ');
+    s = s.replace(/변\s*경\s*(?:제\s*)?\d+\s*차?(?:\s*계\s*약\s*서?)?/g, ' ');
+    s = s.replace(/[\(\[\{（［]\s*(?:제\s*)?\d+\s*차(?:\s*(?:분|년도|계약))?\s*[\)\]\}）］]/g, '');
+    s = s.replace(/[\(\[\{（［]\s*(?:최초|당초|원계약|변경|수정|정정|장기계속|장기계속계약|단년도|총괄)\s*[\)\]\}）］]/g, '');
+    s = s.replace(/\[[^\]]*\]/g, '');
+    s = s.replace(/(?:제\s*)?\d+\s*차\s*(?:분|년도|계약)/g, '');
+    s = s.replace(/(?:^|[\s_\-])제\s*\d+\s*차(?:$|[\s_\-])/g, ' ');
+    s = s.replace(/(?:용역\s*표준\s*계약서|표준\s*계약서|전자\s*계약서|변경\s*계약서|수정\s*계약서|변경\s*계약|최초\s*계약|당초\s*계약|계약서|장기계속)/g, '');
+    s = s.replace(/[\s_\-.,/\\·•()（）\[\]{}:：]+/g, '');
+    return s.toLowerCase();
+  }
+  function bigrams(str) {
+    const set = new Map();
+    if (!str || str.length < 2) return set;
+    for (let i = 0; i < str.length - 1; i++) {
+      const bg = str.slice(i, i + 2);
+      set.set(bg, (set.get(bg) || 0) + 1);
+    }
+    return set;
+  }
+  function diceSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if (a.length < 2 || b.length < 2) return 0;
+    const bgA = bigrams(a);
+    const bgB = bigrams(b);
+    let inter = 0;
+    bgA.forEach((cntA, k) => {
+      const cntB = bgB.get(k);
+      if (cntB) inter += Math.min(cntA, cntB);
+    });
+    return (2 * inter) / ((a.length - 1) + (b.length - 1));
+  }
+  function clientsCompatible(c1, c2) {
+    const a = (c1 || '').replace(/\s+/g, '').toLowerCase();
+    const b = (c2 || '').replace(/\s+/g, '').toLowerCase();
+    if (!a || !b) return true;
+    return a === b || a.includes(b) || b.includes(a);
+  }
+  function getDocPhaseNum(doc) {
+    const d = (doc && doc.data) || {};
+    if (d['장기계속차수'] !== undefined && d['장기계속차수'] !== null && d['장기계속차수'] !== '') {
+      const pn = parseInt(d['장기계속차수'], 10);
+      if (!isNaN(pn) && pn > 0) return pn;
+    }
+    return 0;
+  }
+  const GENERIC_PLACE_NOUNS = new Set([
+    '지역', '기초', '생활', '거점', '조성', '역량', '강화', '사업', '용역', '도시', '농촌',
+    '공동', '단독', '실시', '기본', '일반', '관리', '계약', '변경', '총괄', '금차', '차수',
+    '연도', '년도', '일원', '경기도', '강원도', '충청북도', '충청남도', '전라북도', '전라남도',
+    '경상북도', '경상남도', '제주도'
+  ]);
+  function extractDistinctiveTokens(name, site) {
+    const localities = new Set();
+    const stages = new Set();
+    const locRx = /([가-힣]{1,6}(?:읍|면|동|리|지구|단지|권역|마을|공단|산단))/g;
+    const stageRx = /(\d+\s*(?:단계|공구|구역|지선))/g;
+    const scanText = (txt) => {
+      if (!txt) return;
+      const s = String(txt);
+      let m;
+      locRx.lastIndex = 0;
+      while ((m = locRx.exec(s)) !== null) {
+        const tok = m[1];
+        const stem = tok.replace(/(?:읍|면|동|리|지구|단지|권역|마을|공단|산단)$/, '');
+        if (!GENERIC_PLACE_NOUNS.has(tok) && !GENERIC_PLACE_NOUNS.has(stem) && stem.length >= 1) {
+          localities.add(tok);
+        }
+      }
+      stageRx.lastIndex = 0;
+      while ((m = stageRx.exec(s)) !== null) {
+        stages.add(m[1].replace(/\s+/g, ''));
+      }
+    };
+    scanText(name);
+    scanText(site);
+    return { localities, stages };
+  }
+  function stripBoilerplateForFuzzy(normKey) {
+    if (!normKey) return '';
+    return String(normKey)
+      .replace(/(?:기초생활거점조성사업|농촌중심지활성화사업|취약지역생활여건개조사업|지역역량강화용역|지역역량강화사업|기본계획수립용역|실시설계용역|기본및실시설계용역|타당성조사용역|활성화계획수립용역|관리계획수립용역|정비계획수립용역|용역|사업)/g, '');
+  }
+  function normalizeSiteKey(site) {
+    if (!site) return '';
+    return String(site).replace(/[\s,.\-()\[\]·•]+/g, '').toLowerCase();
+  }
+  function setsIntersect(a, b) {
+    for (const v of a) {
+      if (b.has(v)) return true;
+    }
+    return false;
+  }
+  function setsEqual(a, b) {
+    if (a.size !== b.size) return false;
+    for (const v of a) {
+      if (!b.has(v)) return false;
+    }
+    return true;
+  }
+  function canMergeIntoCluster(doc, cluster) {
+    const d = doc.data || {};
+    const baseNo = (d['계약번호_기본'] || '').trim();
+    const ph = getDocPhaseNum(doc);
+    // 1) Same-phase conflicting base contract number -> never merge
+    if (baseNo) {
+      for (const cd of cluster.docs) {
+        const cdBase = ((cd.data && cd.data['계약번호_기본']) || '').trim();
+        if (cdBase && cdBase !== baseNo && getDocPhaseNum(cd) === ph) {
+          return false;
+        }
+      }
+    }
+    // 2) Client compatibility
+    if (!clientsCompatible(cluster.client, (d['발주처'] || '').trim())) {
+      return false;
+    }
+    // 3) Fine-grained locality & stage conflict guard
+    const docTokens = extractDistinctiveTokens(d['용역명'] || '', d['현장'] || '');
+    if (docTokens.localities.size > 0 && cluster.localities.size > 0) {
+      if (!setsIntersect(docTokens.localities, cluster.localities)) {
+        return false;
+      }
+    }
+    if (docTokens.stages.size > 0 || cluster.stages.size > 0) {
+      if (!setsEqual(docTokens.stages, cluster.stages)) {
+        return false;
+      }
+    }
+    // 4) Site (현장) conflict guard
+    const docSite = normalizeSiteKey(d['현장'] || '');
+    if (docSite && cluster.sites.size > 0) {
+      if (!cluster.sites.has(docSite)) {
+        if (!(docTokens.localities.size > 0 && cluster.localities.size > 0 && setsIntersect(docTokens.localities, cluster.localities))) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        docs: state.docs,
+        groupTitles: state.groupTitles,
+        advancePayments: state.advancePayments,
+        consortiums: state.consortiums
+      }));
+      const pill = document.getElementById('autosavePill');
+      if (state.docs.length > 0) {
+        pill.style.display = 'inline-flex';
+        pill.textContent = '자동 저장됨';
+      } else {
+        pill.style.display = 'none';
+      }
+    } catch (e) {
+      // localStorage quota exceeded - ignore silently
+    }
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.docs)) {
+        state.docs = parsed.docs;
+        state.groupTitles = parsed.groupTitles || {};
+        state.advancePayments = parsed.advancePayments || {};
+        state.consortiums = parsed.consortiums || {};
+        if (state.docs.length > 0) {
+          document.getElementById('autosavePill').style.display = 'inline-flex';
+        }
+      }
+    } catch (e) {}
+  }
+  function effectiveDateOf(doc) {
+    const d = doc.data || {};
+    return d['변경계약일'] || d['계약일'] || d['기준일'] || (doc.filenameInfo && doc.filenameInfo.date) || '';
+  }
+  function curAmtOf(d) {
+    if (!d) return null;
+    const v = d['금차계약금액'] !== undefined && d['금차계약금액'] !== null && d['금차계약금액'] !== ''
+      ? d['금차계약금액'] : d['계약금액'];
+    return parseMoney(v);
+  }
+
+  /* -------------------- Grouping, Sorting & Diff Engine -------------------- */
+  function buildDiff(prevData, currData, isSyntheticBefore) {
+    const changes = [];
+    const pills = [];
+    const changedKeys = new Set();
+
+    const pCurAmt = curAmtOf(prevData);
+    const cCurAmt = curAmtOf(currData);
+    if (pCurAmt !== null && cCurAmt !== null && pCurAmt !== cCurAmt) {
+      const delta = cCurAmt - pCurAmt;
+      const dir = delta > 0 ? 'up' : 'down';
+      changedKeys.add('금차계약금액');
+      changes.push({
+        field: '금차 계약금액',
+        before: fmtWon(pCurAmt),
+        after: fmtWon(cCurAmt),
+        deltaText: fmtDeltaWon(delta, pCurAmt),
+        dir: dir,
+        deltaNum: delta
+      });
+      const pct = pCurAmt > 0 ? ` (${delta > 0 ? '+' : ''}${((delta / pCurAmt) * 100).toFixed(1)}%)` : '';
+      pills.push({ text: `금차 ${fmtShortWon(delta)}${pct}`, cls: dir === 'up' ? 'badge-up' : 'badge-down' });
+    }
+
+    const pTotAmt = parseMoney(prevData['총괄계약금액']);
+    const cTotAmt = parseMoney(currData['총괄계약금액']);
+    if (pTotAmt !== null && cTotAmt !== null && pTotAmt !== cTotAmt) {
+      const delta = cTotAmt - pTotAmt;
+      const dir = delta > 0 ? 'up' : 'down';
+      changedKeys.add('총괄계약금액');
+      changes.push({
+        field: '총괄 계약금액',
+        before: fmtWon(pTotAmt),
+        after: fmtWon(cTotAmt),
+        deltaText: fmtDeltaWon(delta, pTotAmt),
+        dir: dir,
+        deltaNum: delta
+      });
+      pills.push({ text: `총괄 ${fmtShortWon(delta)}`, cls: dir === 'up' ? 'badge-up' : 'badge-down' });
+    }
+
+    if (prevData['착수일'] && currData['착수일'] && prevData['착수일'] !== currData['착수일']) {
+      const d = diffDays(prevData['착수일'], currData['착수일']);
+      changedKeys.add('착수일');
+      changes.push({
+        field: '착수일',
+        before: prevData['착수일'],
+        after: currData['착수일'],
+        deltaText: d !== null ? (d > 0 ? `+${d}일 순연` : `${d}일 앞당김`) : '',
+        dir: 'warn'
+      });
+      pills.push({ text: `착수일 변경`, cls: 'badge-warn' });
+    }
+
+    if (prevData['완료일'] && currData['완료일'] && prevData['완료일'] !== currData['완료일']) {
+      const d = diffDays(prevData['완료일'], currData['완료일']);
+      changedKeys.add('완료일');
+      const dText = d !== null ? (d > 0 ? `+${d}일 연장` : `${d}일 단축`) : '';
+      changes.push({
+        field: '완료일 (금차)',
+        before: prevData['완료일'],
+        after: currData['완료일'],
+        deltaText: dText,
+        dir: d !== null && d > 0 ? 'warn' : 'down',
+        deltaDays: d
+      });
+      pills.push({ text: `완료일 ${dText}`, cls: d !== null && d > 0 ? 'badge-warn' : 'badge-down' });
+    }
+
+    if (prevData['총괄완료일'] && currData['총괄완료일'] && prevData['총괄완료일'] !== currData['총괄완료일']) {
+      const d = diffDays(prevData['총괄완료일'], currData['총괄완료일']);
+      changedKeys.add('총괄완료일');
+      const dText = d !== null ? (d > 0 ? `+${d}일 연장` : `${d}일 단축`) : '';
+      changes.push({
+        field: '총괄 완료일',
+        before: prevData['총괄완료일'],
+        after: currData['총괄완료일'],
+        deltaText: dText,
+        dir: d !== null && d > 0 ? 'warn' : 'down',
+        deltaDays: d
+      });
+      pills.push({ text: `총괄완료 ${dText}`, cls: d !== null && d > 0 ? 'badge-warn' : 'badge-down' });
+    }
+
+    const pLen = periodDays(prevData['착수일'], prevData['완료일']);
+    const cLen = periodDays(currData['착수일'], currData['완료일']);
+    if (pLen !== null && cLen !== null && pLen !== cLen) {
+      const dd = cLen - pLen;
+      changes.push({
+        field: '계약기간 일수',
+        before: `${pLen}일`,
+        after: `${cLen}일`,
+        deltaText: dd > 0 ? `+${dd}일` : `${dd}일`,
+        dir: dd > 0 ? 'warn' : 'down'
+      });
+    }
+
+    const pDep = parseMoney(prevData['계약보증금']);
+    const cDep = parseMoney(currData['계약보증금']);
+    if (pDep !== null && cDep !== null && pDep !== cDep) {
+      const dd = cDep - pDep;
+      changedKeys.add('계약보증금');
+      changes.push({
+        field: '계약보증금',
+        before: fmtWon(pDep),
+        after: fmtWon(cDep),
+        deltaText: fmtDeltaWon(dd, pDep),
+        dir: dd > 0 ? 'up' : 'down'
+      });
+    }
+
+    ['계약보증률', '지체상금률'].forEach(k => {
+      if (prevData[k] !== undefined && currData[k] !== undefined && prevData[k] !== null && currData[k] !== null && Number(prevData[k]) !== Number(currData[k])) {
+        changedKeys.add(k);
+        changes.push({ field: k, before: `${prevData[k]}%`, after: `${currData[k]}%`, deltaText: '요율 변경', dir: 'info' });
+        pills.push({ text: `${k} 변경`, cls: 'badge-change' });
+      }
+    });
+
+    ['발주처', '계약상대자', '용역명'].forEach(k => {
+      const a = (prevData[k] || '').trim();
+      const b = (currData[k] || '').trim();
+      if (a && b && a !== b) {
+        if (k === '용역명' && normalizeProjectKey(a) === normalizeProjectKey(b)) return;
+        changedKeys.add(k);
+        changes.push({ field: k, before: a, after: b, deltaText: '명칭 변경', dir: 'info' });
+        pills.push({ text: `${k} 변경`, cls: 'badge-change' });
+      }
+    });
+
+    const amountDelta = (pCurAmt !== null && cCurAmt !== null) ? (cCurAmt - pCurAmt) : null;
+    const endDaysDelta = (prevData['완료일'] && currData['완료일']) ? diffDays(prevData['완료일'], currData['완료일']) : null;
+
+    if (changes.length === 0) {
+      pills.push({ text: '변경내용 없음', cls: 'badge-neutral' });
+    }
+    return {
+      isSyntheticBefore: !!isSyntheticBefore,
+      changes,
+      pills,
+      changedKeys,
+      amountDelta,
+      amountBase: pCurAmt,
+      endDaysDelta
+    };
+  }
+
+  function recomputeGroups() {
+    const manualBuckets = new Map();
+    const autoDocs = [];
+
+    for (const doc of state.docs) {
+      if (doc.manualGroupId) {
+        if (!manualBuckets.has(doc.manualGroupId)) manualBuckets.set(doc.manualGroupId, []);
+        manualBuckets.get(doc.manualGroupId).push(doc);
+      } else {
+        autoDocs.push(doc);
+      }
+    }
+
+    // Auto clustering
+    const clusters = [];
+    for (const doc of autoDocs) {
+      const d = doc.data || {};
+      const baseNo = (d['계약번호_기본'] || '').trim();
+      const normKey = normalizeProjectKey(d['정규화_사업명'] || d['용역명'] || (doc.filenameInfo && doc.filenameInfo.cleanProjectName) || '');
+      const client = (d['발주처'] || '').trim();
+      const siteKey = normalizeSiteKey(d['현장'] || '');
+      const docTokens = extractDistinctiveTokens(d['용역명'] || '', d['현장'] || '');
+      const coreKey = stripBoilerplateForFuzzy(normKey);
+
+      let matched = null;
+      // 1) Exact base contract no match (always the same contract)
+      if (baseNo) {
+        matched = clusters.find(c => c.baseNos.has(baseNo));
+      }
+      // 2) Exact normalized project name match (guarded by phase/contractNo/client/locality/stage/site)
+      if (!matched && normKey) {
+        matched = clusters.find(c => c.normKeys.has(normKey) && canMergeIntoCluster(doc, c));
+      }
+      // 3) Tightened fuzzy match (OCR typos only, immune to shared boilerplate suffixes)
+      if (!matched && normKey && normKey.length >= 4 && coreKey.length >= 3) {
+        let bestScore = 0.92;
+        for (const c of clusters) {
+          if (!canMergeIntoCluster(doc, c)) continue;
+          for (const ck of c.normKeys) {
+            const fullSim = diceSimilarity(normKey, ck);
+            if (fullSim < bestScore) continue;
+            const cCore = stripBoilerplateForFuzzy(ck);
+            if (cCore.length < 3) continue;
+            const coreSim = diceSimilarity(coreKey, cCore);
+            if (coreSim >= 0.85) {
+              bestScore = fullSim;
+              matched = c;
+            }
+          }
+        }
+      }
+
+      if (matched) {
+        matched.docs.push(doc);
+        if (baseNo) matched.baseNos.add(baseNo);
+        if (normKey) matched.normKeys.add(normKey);
+        if (!matched.client && client) matched.client = client;
+        if (siteKey) matched.sites.add(siteKey);
+        docTokens.localities.forEach(t => matched.localities.add(t));
+        docTokens.stages.forEach(t => matched.stages.add(t));
+      } else {
+        const id = 'g_' + (baseNo || normKey || doc.id);
+        // Ensure unique id
+        let finalId = id;
+        let idx = 2;
+        while (clusters.some(c => c.id === finalId) || manualBuckets.has(finalId)) {
+          finalId = id + '_' + idx++;
+        }
+        clusters.push({
+          id: finalId,
+          baseNos: new Set(baseNo ? [baseNo] : []),
+          normKeys: new Set(normKey ? [normKey] : []),
+          client: client,
+          localities: new Set(docTokens.localities),
+          stages: new Set(docTokens.stages),
+          sites: new Set(siteKey ? [siteKey] : []),
+          docs: [doc]
+        });
+      }
+    }
+
+    const rawGroups = clusters.map(c => ({ id: c.id, docs: c.docs }));
+    manualBuckets.forEach((docs, gid) => {
+      rawGroups.push({ id: gid, docs });
+    });
+
+    // Build structured project objects
+    const groups = rawGroups.map(rg => {
+      const docs = rg.docs;
+      const isLongTerm = docs.some(doc => {
+        const d = doc.data || {};
+        return d['장기계속차수'] !== undefined && d['장기계속차수'] !== null && d['장기계속차수'] !== '' ||
+               d['장기계속여부'] === true ||
+               !!d['총괄완료일'] ||
+               (parseMoney(d['총괄계약금액']) !== null && curAmtOf(d) !== null && parseMoney(d['총괄계약금액']) !== curAmtOf(d));
+      });
+
+      // Partition into phases
+      const phaseMap = new Map();
+      for (const doc of docs) {
+        const d = doc.data || {};
+        let ph = 0;
+        if (d['장기계속차수'] !== undefined && d['장기계속차수'] !== null && d['장기계속차수'] !== '') {
+          const pn = parseInt(d['장기계속차수'], 10);
+          if (!isNaN(pn) && pn > 0) ph = pn;
+        }
+        if (!phaseMap.has(ph)) phaseMap.set(ph, []);
+        phaseMap.get(ph).push(doc);
+      }
+
+      const sortedPhaseNums = Array.from(phaseMap.keys()).sort((a, b) => {
+        if (a === 0 && b !== 0) return 1;
+        if (b === 0 && a !== 0) return -1;
+        return a - b;
+      });
+
+      const phases = sortedPhaseNums.map(phNum => {
+        const pDocs = phaseMap.get(phNum).slice();
+        pDocs.sort((a, b) => {
+          const da = a.data || {};
+          const db = b.data || {};
+          const baseA = (da['계약번호_기본'] || '').trim();
+          const baseB = (db['계약번호_기본'] || '').trim();
+          const revNoA = da['계약번호_변경순번'];
+          const revNoB = db['계약번호_변경순번'];
+          if (baseA && baseA === baseB && revNoA !== undefined && revNoA !== null && revNoB !== undefined && revNoB !== null) {
+            if (Number(revNoA) !== Number(revNoB)) return Number(revNoA) - Number(revNoB);
+          }
+          const dtA = effectiveDateOf(a) || '9999-99-99';
+          const dtB = effectiveDateOf(b) || '9999-99-99';
+          if (dtA !== dtB) return dtA.localeCompare(dtB);
+
+          const rA = (da['변경차수'] !== undefined && da['변경차수'] !== null) ? Number(da['변경차수']) : (da['계약구분'] === '최초계약' ? 0 : 999);
+          const rB = (db['변경차수'] !== undefined && db['변경차수'] !== null) ? Number(db['변경차수']) : (db['계약구분'] === '최초계약' ? 0 : 999);
+          if (rA !== rB) return rA - rB;
+
+          const rnA = revNoA !== undefined && revNoA !== null ? Number(revNoA) : 999;
+          const rnB = revNoB !== undefined && revNoB !== null ? Number(revNoB) : 999;
+          if (rnA !== rnB) return rnA - rnB;
+
+          return (a.fileName || '').localeCompare(b.fileName || '', 'ko');
+        });
+
+        let autoRevCounter = 0;
+        const steps = pDocs.map((doc, idx) => {
+          const d = doc.data || {};
+          const effDate = effectiveDateOf(doc);
+          const isChange = d['계약구분'] === '변경계약' || idx > 0;
+          let stepLabel = '최초 계약';
+          if (d['계약구분'] === '변경계약' || (d['변경차수'] !== undefined && d['변경차수'] !== null && Number(d['변경차수']) > 0)) {
+            const rv = (d['변경차수'] !== undefined && d['변경차수'] !== null && Number(d['변경차수']) > 0)
+              ? Number(d['변경차수'])
+              : (autoRevCounter > 0 ? autoRevCounter + 1 : 1);
+            autoRevCounter = Math.max(autoRevCounter, rv);
+            stepLabel = `${rv}차 변경`;
+          } else if (idx > 0) {
+            autoRevCounter++;
+            stepLabel = `${autoRevCounter}차 변경(추정)`;
+          }
+
+          let diff = null;
+          if (idx > 0) {
+            diff = buildDiff(pDocs[idx - 1].data || {}, d, false);
+          } else if (d['계약구분'] === '변경계약') {
+            const syn = {};
+            let hasSyn = false;
+            if (parseMoney(d['변경전_금차계약금액']) !== null) { syn['금차계약금액'] = parseMoney(d['변경전_금차계약금액']); hasSyn = true; }
+            if (parseMoney(d['변경전_총괄계약금액']) !== null) { syn['총괄계약금액'] = parseMoney(d['변경전_총괄계약금액']); hasSyn = true; }
+            if (d['변경전_착수일']) { syn['착수일'] = d['변경전_착수일']; hasSyn = true; }
+            if (d['변경전_완료일']) { syn['완료일'] = d['변경전_완료일']; hasSyn = true; }
+            if (d['변경전_총괄완료일']) { syn['총괄완료일'] = d['변경전_총괄완료일']; hasSyn = true; }
+            if (hasSyn) {
+              diff = buildDiff(syn, d, true);
+            }
+          }
+
+          return {
+            doc,
+            data: d,
+            effDate,
+            isChange,
+            stepLabel,
+            diff,
+            warnings: toArr(doc.warnings)
+          };
+        });
+
+        const firstStep = steps[0];
+        const lastStep = steps[steps.length - 1];
+        const initAmt = (firstStep.diff && firstStep.diff.isSyntheticBefore && firstStep.diff.amountBase !== null)
+          ? firstStep.diff.amountBase : curAmtOf(firstStep.data);
+        const latestAmt = curAmtOf(lastStep.data);
+        const amtDelta = (initAmt !== null && latestAmt !== null) ? (latestAmt - initAmt) : null;
+
+        const initEnd = (firstStep.diff && firstStep.diff.isSyntheticBefore && firstStep.data['변경전_완료일'])
+          ? firstStep.data['변경전_완료일'] : (firstStep.data['완료일'] || '');
+        const latestEnd = lastStep.data['완료일'] || '';
+        const endDeltaDays = (initEnd && latestEnd) ? diffDays(initEnd, latestEnd) : null;
+
+        const initTotAmt = parseMoney(firstStep.data['총괄계약금액']);
+        const latestTotAmt = parseMoney(lastStep.data['총괄계약금액']);
+        const totAmtDelta = (initTotAmt !== null && latestTotAmt !== null) ? (latestTotAmt - initTotAmt) : null;
+
+        const changeCount = steps.filter(s => s.isChange).length;
+
+        // Fiscal year and active year range for this phase
+        const fd = firstStep.data || {};
+        const fyStr = fd['착수일'] || fd['계약일'] || firstStep.effDate || fd['완료일'] || '';
+        const fyMatch = String(fyStr).match(/^(\d{4})/);
+        const fiscalYear = fyMatch ? parseInt(fyMatch[1], 10) : null;
+
+        let startYear = null;
+        let endYear = null;
+        for (const s of steps) {
+          const sd = s.data || {};
+          const syStr = sd['착수일'] || sd['계약일'] || s.effDate || '';
+          const sm = String(syStr).match(/^(\d{4})/);
+          if (sm) {
+            const sy = parseInt(sm[1], 10);
+            if (startYear === null || sy < startYear) startYear = sy;
+          }
+          const eyStr = sd['완료일'] || sd['착수일'] || s.effDate || '';
+          const em = String(eyStr).match(/^(\d{4})/);
+          if (em) {
+            const ey = parseInt(em[1], 10);
+            if (endYear === null || ey > endYear) endYear = ey;
+          }
+        }
+        if (startYear !== null && endYear === null) endYear = startYear;
+        if (endYear !== null && startYear === null) startYear = endYear;
+
+        return {
+          phaseNum: phNum,
+          label: phNum > 0 ? `${phNum}차` : (isLongTerm ? '기타/미분류' : '단년도 계약'),
+          steps,
+          initAmt,
+          latestAmt,
+          amtDelta,
+          initTotAmt,
+          latestTotAmt,
+          totAmtDelta,
+          initEnd,
+          latestEnd,
+          endDeltaDays,
+          changeCount,
+          fiscalYear,
+          startYear,
+          endYear
+        };
+      });
+
+      // Project-level summary
+      const allSteps = phases.flatMap(p => p.steps);
+      const chronSteps = allSteps.slice().sort((a, b) => (a.effDate || '9999-99-99').localeCompare(b.effDate || '9999-99-99'));
+      const latestStep = chronSteps[chronSteps.length - 1];
+      const latestPhase = phases[phases.length - 1];
+      const firstPhase = phases[0];
+
+      // Determine clean display title
+      const rawTitle = state.groupTitles[rg.id] || (() => {
+        const nameSource = (latestStep.data['용역명'] || (latestStep.doc.filenameInfo && latestStep.doc.filenameInfo.cleanProjectName) || latestStep.doc.fileName || '이름 없는 사업');
+        return nameSource
+          .replace(/[\(\[\{（［]\s*(?:제\s*)?\d+\s*차\s*변\s*경\s*[\)\]\}）］]/g, '')
+          .replace(/[\(\[\{（［]\s*변\s*경\s*(?:제\s*)?\d+\s*차?\s*[\)\]\}）］]/g, '')
+          .replace(/[\(\[\{（［]\s*(?:제\s*)?\d+\s*차(?:\s*(?:분|년도|계약))?\s*[\)\]\}）］]/g, '')
+          .replace(/[\(\[\{（［]\s*(?:최초|당초|변경)\s*[\)\]\}）］]/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim() || nameSource;
+      })();
+
+      const client = allSteps.map(s => s.data['발주처']).filter(Boolean).pop() || '';
+      const contractor = allSteps.map(s => s.data['계약상대자']).filter(Boolean).pop() || '';
+      const warnCount = allSteps.reduce((acc, s) => acc + s.warnings.length, 0);
+      const changeCount = allSteps.filter(s => s.isChange).length;
+      const latestDate = chronSteps.map(s => s.effDate).filter(Boolean).pop() || '';
+
+      // Cumulative project amounts (if multi-phase, show latest total contract amount if available, else latest phase)
+      const latestTotAmt = allSteps.map(s => parseMoney(s.data['총괄계약금액'])).filter(v => v !== null).pop() ?? null;
+      const firstTotAmt = allSteps.map(s => parseMoney(s.data['변경전_총괄계약금액']) ?? parseMoney(s.data['총괄계약금액'])).filter(v => v !== null)[0] ?? null;
+      const currentAmt = isLongTerm && latestTotAmt !== null ? latestTotAmt : (latestPhase.latestAmt ?? latestTotAmt ?? null);
+      const initAmt = isLongTerm && firstTotAmt !== null ? firstTotAmt : firstPhase.initAmt;
+      const totalAmtDelta = (initAmt !== null && currentAmt !== null) ? (currentAmt - initAmt) : null;
+
+      const startDate = allSteps.map(s => s.data['착수일']).filter(Boolean)[0] || '';
+      const initEndDate = isLongTerm
+        ? (allSteps.map(s => s.data['변경전_총괄완료일'] || s.data['총괄완료일']).filter(Boolean)[0] || firstPhase.initEnd)
+        : firstPhase.initEnd;
+      const latestEndDate = isLongTerm
+        ? (allSteps.map(s => s.data['총괄완료일']).filter(Boolean).pop() || latestPhase.latestEnd)
+        : latestPhase.latestEnd;
+      const totalEndDeltaDays = (initEndDate && latestEndDate) ? diffDays(initEndDate, latestEndDate) : null;
+
+      const searchBlob = [
+        rawTitle, client, contractor,
+        ...allSteps.map(s => [
+          s.data['용역명'], s.data['계약번호'], s.data['변경사유'], s.doc.fileName
+        ].filter(Boolean).join(' '))
+      ].join(' ').toLowerCase();
+
+      return {
+        id: rg.id,
+        title: rawTitle,
+        client,
+        contractor,
+        isLongTerm,
+        phases,
+        docCount: allSteps.length,
+        changeCount,
+        warnCount,
+        latestDate,
+        initAmt,
+        currentAmt,
+        totalAmtDelta,
+        firstTotAmt,
+        latestTotAmt,
+        totAmtDelta: (firstTotAmt !== null && latestTotAmt !== null) ? (latestTotAmt - firstTotAmt) : null,
+        latestPhaseAmt: latestPhase.latestAmt,
+        latestPhaseInitAmt: latestPhase.initAmt,
+        latestPhaseDelta: latestPhase.amtDelta,
+        startDate,
+        initEndDate,
+        latestEndDate,
+        totalEndDeltaDays,
+        searchBlob
+      };
+    });
+
+    state.groups = groups;
+    populateYearSelector();
+    for (const g of groups) {
+      g.cy = computeCurrentYearInfo(g, state.selectedYear);
+      g.adv = computeAdvanceInfo(g);
+      g.consortium = computeConsortiumInfo(g);
+    }
+    if (state.selectedGroupId && !groups.some(g => g.id === state.selectedGroupId)) {
+      state.selectedGroupId = groups.length > 0 ? groups[0].id : null;
+      state.selectedPhase = 'all';
+    }
+    if (!state.selectedGroupId && groups.length > 0) {
+      state.selectedGroupId = groups[0].id;
+    }
+  }
+
+  function getAdvanceKey(g) {
+    const effYr = (g.cy && g.cy.effectiveYear) ? String(g.cy.effectiveYear) : String(state.selectedYear);
+    return `${g.id}::${effYr}`;
+  }
+
+  function normalizePaymentEntry(entry) {
+    if (!entry) return { items: [], returned: false, memberReturned: {}, updatedAt: '' };
+    const returned = !!entry.returned;
+    const memberReturned = (entry.memberReturned && typeof entry.memberReturned === 'object') ? { ...entry.memberReturned } : {};
+    const updatedAt = entry.updatedAt ? String(entry.updatedAt) : '';
+    if (Array.isArray(entry.items)) {
+      const items = entry.items.map(it => ({
+        id: it.id || uid(),
+        company: it.company ? String(it.company).trim() : '',
+        type: it.type === '기성금' ? '기성금' : '선금',
+        date: it.date ? String(it.date) : '',
+        amount: Math.max(0, parseMoney(it.amount) || 0),
+        memo: it.memo ? String(it.memo).trim() : ''
+      }));
+      return { items, returned, memberReturned, updatedAt };
+    }
+    const legacyAmt = Math.max(0, parseMoney(entry.amount) || 0);
+    const legacyMemo = entry.memo ? String(entry.memo).trim() : '';
+    if (legacyAmt > 0 || legacyMemo) {
+      return {
+        items: [{ id: 'legacy_1', company: '', type: '선금', date: updatedAt, amount: legacyAmt, memo: legacyMemo }],
+        returned,
+        memberReturned,
+        updatedAt
+      };
+    }
+    return { items: [], returned, memberReturned, updatedAt };
+  }
+
+  function computeConsortiumInfo(g) {
+    let cfg = state.consortiums[g.id] || null;
+    if (!cfg) {
+      const allSteps = g.phases.flatMap(p => p.steps).slice().reverse();
+      for (const s of allSteps) {
+        const d = s.data || {};
+        const parsedMembers = toArr(d['공동수급체']).filter(m => m && m.name);
+        if (parsedMembers.length >= 2 || d['공동도급여부'] === true) {
+          cfg = {
+            enabled: parsedMembers.length >= 2,
+            mode: d['공동도급방식'] || '공동이행방식',
+            members: parsedMembers.map((m, idx) => ({
+              id: 'auto_' + idx,
+              role: m.role === '대표사' ? '대표사' : (m.role === '도급사' ? '도급사' : (idx === 0 ? '대표사' : '도급사')),
+              name: String(m.name).trim(),
+              share: (m.share !== null && m.share !== undefined && !isNaN(Number(m.share))) ? Number(m.share) : null,
+              customCyAmt: null
+            }))
+          };
+          break;
+        }
+      }
+    }
+    if (!cfg || !cfg.enabled || !Array.isArray(cfg.members) || cfg.members.length === 0) {
+      return { enabled: false, mode: (cfg && cfg.mode) || '공동이행방식', members: [], shareSum: 0, unassignedItems: [], summaryText: '' };
+    }
+
+    const cyLatest = (g.cy && g.cy.matched && g.cy.latestAmt !== null) ? g.cy.latestAmt : null;
+    const cyInit = (g.cy && g.cy.matched && g.cy.initAmt !== null) ? g.cy.initAmt : null;
+    const advItems = (g.adv && g.adv.items) ? g.adv.items : [];
+    const memberReturnedMap = (g.adv && g.adv.memberReturned) ? g.adv.memberReturned : {};
+    const shareSum = cfg.members.reduce((a, m) => a + (Number(m.share) || 0), 0);
+    const memberNames = new Set(cfg.members.map(m => m.name));
+
+    const members = cfg.members.map(m => {
+      const shareNum = (m.share !== null && m.share !== undefined && m.share !== '' && !isNaN(Number(m.share))) ? Number(m.share) : null;
+      const customAmt = (m.customCyAmt !== null && m.customCyAmt !== undefined && m.customCyAmt !== '') ? parseMoney(m.customCyAmt) : null;
+      const cyAmt = customAmt !== null ? customAmt : (cyLatest !== null && shareNum !== null && shareNum > 0 ? Math.round((cyLatest * shareNum) / 100) : null);
+      const initCyAmt = customAmt !== null ? customAmt : (cyInit !== null && shareNum !== null && shareNum > 0 ? Math.round((cyInit * shareNum) / 100) : null);
+      const cyDelta = (cyAmt !== null && initCyAmt !== null) ? (cyAmt - initCyAmt) : null;
+
+      const mItems = advItems.filter(it => it.company === m.name);
+      let advanceSum = 0, progressSum = 0;
+      for (const it of mItems) {
+        if (it.type === '기성금') progressSum += (it.amount || 0);
+        else advanceSum += (it.amount || 0);
+      }
+      const totalClaimed = advanceSum + progressSum;
+      const ratio = (totalClaimed > 0 && cyAmt !== null && cyAmt > 0) ? (totalClaimed / cyAmt) * 100 : null;
+      const rawRemaining = cyAmt !== null ? (cyAmt - totalClaimed) : null;
+      const isOver = rawRemaining !== null && rawRemaining < 0;
+      const excessAmount = isOver ? Math.abs(rawRemaining) : 0;
+      const isReturned = isOver && !!memberReturnedMap[m.name];
+      const remaining = isReturned ? 0 : rawRemaining;
+
+      return {
+        id: m.id || uid(),
+        role: m.role === '대표사' ? '대표사' : '도급사',
+        name: m.name,
+        share: shareNum,
+        customCyAmt: customAmt,
+        cyAmt,
+        initCyAmt,
+        cyDelta,
+        items: mItems,
+        advanceSum,
+        progressSum,
+        totalClaimed,
+        ratio,
+        rawRemaining,
+        remaining,
+        isOver,
+        excessAmount,
+        isReturned
+      };
+    });
+
+    const unassignedItems = advItems.filter(it => !it.company || !memberNames.has(it.company));
+    const summaryText = members.map(m => `${m.role} ${m.name}${m.share !== null ? '(' + m.share + '%)' : ''}`).join(' / ');
+    return {
+      enabled: true,
+      mode: cfg.mode || '공동이행방식',
+      members,
+      shareSum: Math.round(shareSum * 100) / 100,
+      unassignedItems,
+      summaryText
+    };
+  }
+
+  function computeAdvanceInfo(g) {
+    const key = getAdvanceKey(g);
+    const entry = normalizePaymentEntry(state.advancePayments[key]);
+    const items = entry.items;
+    let advanceSum = 0, progressSum = 0, advanceCount = 0, progressCount = 0;
+    for (const it of items) {
+      if (it.type === '기성금') { progressSum += it.amount; progressCount++; }
+      else { advanceSum += it.amount; advanceCount++; }
+    }
+    const totalClaimed = advanceSum + progressSum;
+    const cyLatest = (g.cy && g.cy.matched && g.cy.latestAmt !== null) ? g.cy.latestAmt : null;
+    const ratio = (totalClaimed > 0 && cyLatest !== null && cyLatest > 0)
+      ? (totalClaimed / cyLatest) * 100
+      : null;
+    const rawRemaining = cyLatest !== null ? (cyLatest - totalClaimed) : null;
+    const isOver = rawRemaining !== null && rawRemaining < 0;
+    const excessAmount = isOver ? Math.abs(rawRemaining) : 0;
+    const isReturned = isOver && entry.returned;
+    const remaining = isReturned ? 0 : rawRemaining;
+    const memos = items.map(it => it.memo).filter(Boolean);
+    const memoSummary = memos.length > 0 ? memos[memos.length - 1] : '';
+    const tooltipText = items.map(it => `${it.company ? '[' + it.company + '] ' : ''}[${it.type}]${it.date ? ' ' + it.date : ''} ${fmtWon(it.amount)}${it.memo ? ' — ' + it.memo : ''}`).join('\n');
+    return {
+      key,
+      items,
+      itemCount: items.length,
+      advanceSum,
+      progressSum,
+      advanceCount,
+      progressCount,
+      totalClaimed,
+      amount: totalClaimed > 0 ? totalClaimed : null,
+      memo: memoSummary,
+      memoSummary,
+      tooltipText,
+      updatedAt: entry.updatedAt,
+      ratio,
+      rawRemaining,
+      remaining,
+      isOver,
+      excessAmount,
+      returned: entry.returned,
+      memberReturned: entry.memberReturned,
+      isReturned
+    };
+  }
+
+  function computeCurrentYearInfo(g, targetYear) {
+    let matchedPhases = [];
+    let matchType = 'none';
+    const yr = targetYear === 'latest' ? null : parseInt(targetYear, 10);
+
+    if (targetYear === 'latest') {
+      matchedPhases = [g.phases[g.phases.length - 1]];
+      matchType = 'latest';
+    } else {
+      const exact = g.phases.filter(p => p.fiscalYear === yr);
+      if (exact.length > 0) {
+        matchedPhases = exact;
+        matchType = 'exact';
+      } else {
+        const carry = g.phases.filter(p => p.startYear !== null && p.endYear !== null && p.startYear <= yr && p.endYear >= yr);
+        if (carry.length > 0) {
+          matchedPhases = carry;
+          matchType = 'carryover';
+        }
+      }
+    }
+
+    if (matchedPhases.length === 0) {
+      return { matched: false, year: yr, matchType: 'none', phaseLabels: [], initAmt: null, latestAmt: null, delta: null, stepDeltas: [] };
+    }
+
+    let hasInit = false, hasLatest = false;
+    let initSum = 0, latestSum = 0;
+    const stepDeltas = [];
+    for (const p of matchedPhases) {
+      if (p.initAmt !== null && p.initAmt !== undefined) { initSum += p.initAmt; hasInit = true; }
+      if (p.latestAmt !== null && p.latestAmt !== undefined) { latestSum += p.latestAmt; hasLatest = true; }
+      for (const s of p.steps) {
+        if (s.diff && s.diff.amountDelta !== null && s.diff.amountDelta !== 0) {
+          const lbl = (g.isLongTerm || matchedPhases.length > 1) ? `${p.label} ${s.stepLabel}` : s.stepLabel;
+          stepDeltas.push({
+            label: lbl,
+            delta: s.diff.amountDelta,
+            base: s.diff.amountBase,
+            date: s.effDate
+          });
+        }
+      }
+    }
+
+    const initAmt = hasInit ? initSum : null;
+    const latestAmt = hasLatest ? latestSum : null;
+    const delta = (initAmt !== null && latestAmt !== null) ? (latestAmt - initAmt) : null;
+    const effectiveYear = yr !== null ? yr : (matchedPhases[0].fiscalYear || 'latest');
+    return {
+      matched: true,
+      year: yr,
+      effectiveYear,
+      matchType,
+      phaseLabels: matchedPhases.map(p => p.label),
+      initAmt,
+      latestAmt,
+      delta,
+      stepDeltas
+    };
+  }
+
+  function populateYearSelector() {
+    const sel = document.getElementById('yearSelect');
+    if (!sel) return;
+    const nowYear = new Date().getFullYear();
+    const yearSet = new Set([nowYear]);
+    for (const g of state.groups) {
+      for (const p of g.phases) {
+        if (p.fiscalYear) yearSet.add(p.fiscalYear);
+        if (p.startYear) yearSet.add(p.startYear);
+        if (p.endYear) yearSet.add(p.endYear);
+      }
+    }
+    const years = Array.from(yearSet).sort((a, b) => b - a);
+    const options = years.map(y => `<option value="${y}">${y}년${y === nowYear ? ' (올해)' : ''}</option>`);
+    options.push(`<option value="latest">각 사업 최신 차수</option>`);
+    sel.innerHTML = options.join('');
+    const validValues = new Set(years.map(String).concat(['latest']));
+    if (!validValues.has(String(state.selectedYear))) {
+      state.selectedYear = String(nowYear);
+    }
+    sel.value = String(state.selectedYear);
+  }
+
+  /* -------------------- Rendering -------------------- */
+  function renderAll() {
+    recomputeGroups();
+    renderKpis();
+    renderOverviewTable();
+    renderSidebar();
+    renderDetail();
+  }
+
+  function renderKpis() {
+    const groups = state.groups;
+    const totalDocs = state.docs.length;
+    const totalChanges = groups.reduce((a, g) => a + g.changeCount, 0);
+    const totalAmt = groups.reduce((a, g) => a + (g.currentAmt || 0), 0);
+    const totalWarns = groups.reduce((a, g) => a + g.warnCount, 0);
+
+    let cyTotalInit = 0, cyTotalLatest = 0, cyMatchedCount = 0;
+    let advSumTotal = 0, progSumTotal = 0, remTotal = 0;
+    let returnedCount = 0, unreturnedOverCount = 0;
+    for (const g of groups) {
+      if (g.cy && g.cy.matched && g.cy.latestAmt !== null) {
+        cyMatchedCount++;
+        cyTotalLatest += g.cy.latestAmt;
+        cyTotalInit += (g.cy.initAmt !== null ? g.cy.initAmt : g.cy.latestAmt);
+        if (g.adv) {
+          advSumTotal += g.adv.advanceSum || 0;
+          progSumTotal += g.adv.progressSum || 0;
+          remTotal += (g.adv.remaining !== null) ? g.adv.remaining : g.cy.latestAmt;
+          if (g.adv.isReturned) returnedCount++;
+          else if (g.adv.isOver) unreturnedOverCount++;
+        } else {
+          remTotal += g.cy.latestAmt;
+        }
+      }
+    }
+    const claimedTotal = advSumTotal + progSumTotal;
+    const cyDelta = cyTotalLatest - cyTotalInit;
+    const cyLabelEl = document.getElementById('kpiCyLabel');
+    const cyAmtEl = document.getElementById('kpiCyAmt');
+    const cyDeltaEl = document.getElementById('kpiCyDelta');
+    const yrPrefix = state.selectedYear === 'latest' ? '최신 차수' : `금차년도(${state.selectedYear}년)`;
+    cyLabelEl.textContent = state.selectedYear === 'latest'
+      ? '최신 차수 금차금액 합계'
+      : `금차년도(${state.selectedYear}년) 계약금액`;
+    cyAmtEl.textContent = cyTotalLatest > 0 ? fmtShortWon(cyTotalLatest).replace(/^\+/, '') + '원' : '0원';
+    if (cyMatchedCount === 0) {
+      cyDeltaEl.textContent = '해당 연도 계약 없음';
+      cyDeltaEl.style.color = 'var(--ink-light)';
+    } else if (cyDelta !== 0) {
+      cyDeltaEl.textContent = `${cyMatchedCount}건 · ${fmtDeltaWon(cyDelta, cyTotalInit)}`;
+      cyDeltaEl.style.color = cyDelta > 0 ? 'var(--up)' : 'var(--down)';
+    } else {
+      cyDeltaEl.textContent = `${cyMatchedCount}건 · 변동 없음`;
+      cyDeltaEl.style.color = 'var(--ink-muted)';
+    }
+
+    document.getElementById('kpiAdvLabel').textContent = `${yrPrefix} 선금·기성 합계`;
+    document.getElementById('kpiAdvAmt').textContent = claimedTotal > 0 ? fmtShortWon(claimedTotal).replace(/^\+/, '') + '원' : '0원';
+    const avgRatio = (claimedTotal > 0 && cyTotalLatest > 0) ? ((claimedTotal / cyTotalLatest) * 100).toFixed(1) + '%' : '-';
+    document.getElementById('kpiAdvSub').textContent = claimedTotal > 0
+      ? `선금 ${fmtShortWon(advSumTotal).replace(/^\+/, '')} · 기성 ${fmtShortWon(progSumTotal).replace(/^\+/, '')} (${avgRatio})`
+      : '청구 내역 입력 전';
+
+    document.getElementById('kpiRemLabel').textContent = `${yrPrefix} 청구잔액 합계`;
+    const remEl = document.getElementById('kpiRemAmt');
+    remEl.textContent = cyMatchedCount > 0 ? fmtShortWon(remTotal).replace(/^\+/, '') + '원' : '0원';
+    remEl.style.color = remTotal < 0 ? 'var(--up)' : '#065f46';
+    let remSubText = '금차계약금 - 선금·기성';
+    if (returnedCount > 0) remSubText += ` · 반환완료 ${returnedCount}건`;
+    if (unreturnedOverCount > 0) remSubText += ` · 초과미반환 ${unreturnedOverCount}건`;
+    document.getElementById('kpiRemSub').textContent = cyMatchedCount > 0 ? remSubText : '해당 연도 계약 없음';
+
+    document.getElementById('kpiProjects').textContent = `${groups.length.toLocaleString('ko-KR')}건`;
+    document.getElementById('kpiDocsSub').textContent = `PDF ${totalDocs.toLocaleString('ko-KR')}건 · 변경 ${totalChanges.toLocaleString('ko-KR')}회`;
+    document.getElementById('kpiTotalAmt').textContent = totalAmt > 0 ? fmtShortWon(totalAmt).replace(/^\+/, '') + '원' : '0원';
+    document.getElementById('kpiWarnings').textContent = totalWarns.toLocaleString('ko-KR');
+  }
+
+  function renderOverviewTable() {
+    const sec = document.getElementById('overviewSection');
+    const body = document.getElementById('overviewBody');
+    const countEl = document.getElementById('overviewCount');
+    if (state.groups.length === 0) {
+      sec.style.display = 'none';
+      return;
+    }
+    sec.style.display = 'block';
+    sec.classList.toggle('collapsed', !!state.overviewCollapsed);
+    document.getElementById('btnToggleOverview').textContent = state.overviewCollapsed ? '표 펼치기' : '표 접기';
+
+    const list = getFilteredSortedGroups();
+    countEl.textContent = list.length === state.groups.length
+      ? `표시 ${list.length}건`
+      : `${list.length} / ${state.groups.length}건`;
+
+    if (list.length === 0) {
+      body.innerHTML = `<div style="padding:20px; text-align:center; color:#94a3b8; font-size:12.5px;">검색·필터 조건에 맞는 사업이 없습니다.</div>`;
+      return;
+    }
+
+    const yrTitle = state.selectedYear === 'latest' ? '최신 차수' : `${state.selectedYear}년`;
+
+    const rows = list.map(g => {
+      const sel = g.id === state.selectedGroupId ? 'selected' : '';
+      const phaseNums = g.phases.map(p => p.phaseNum).filter(n => n > 0);
+      const longLabel = phaseNums.length > 0
+        ? `장기계속 ${phaseNums.length === 1 ? phaseNums[0] + '차' : phaseNums[0] + '~' + phaseNums[phaseNums.length - 1] + '차'}`
+        : '장기계속';
+
+      const amtDeltaHtml = g.totalAmtDelta !== null && g.totalAmtDelta !== 0
+        ? `<span class="badge ${g.totalAmtDelta > 0 ? 'badge-up' : 'badge-down'} num">${fmtDeltaWon(g.totalAmtDelta, g.initAmt)}</span>`
+        : `<span class="badge badge-neutral">변동 없음</span>`;
+
+      const endDeltaHtml = g.totalEndDeltaDays !== null && g.totalEndDeltaDays !== 0
+        ? `<span class="badge ${g.totalEndDeltaDays > 0 ? 'badge-warn' : 'badge-down'} num">${g.totalEndDeltaDays > 0 ? '+' + g.totalEndDeltaDays + '일 연장' : g.totalEndDeltaDays + '일 단축'}</span>`
+        : `<span class="badge badge-neutral">변동 없음</span>`;
+
+      // Current-year amount & change cells
+      const cy = g.cy || { matched: false };
+      let cyAmtCell = '';
+      let cyDeltaCell = '';
+      if (cy.matched && cy.latestAmt !== null) {
+        const tagText = cy.matchType === 'carryover'
+          ? `${cy.phaseLabels.join(', ')} (이월)`
+          : cy.phaseLabels.join(', ');
+        cyAmtCell = `
+          <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:2px;">
+            <span class="badge badge-long" style="font-size:10px; padding:1px 5px;">${esc(tagText)}</span>
+            <span style="font-size:11px; color:var(--ink-muted);">최초 ${fmtWon(cy.initAmt)}</span>
+          </div>
+          <strong class="num" style="color:#1e3a8a;">${fmtWon(cy.latestAmt)}</strong>
+        `;
+        const cyDeltaBadge = cy.delta !== null && cy.delta !== 0
+          ? `<span class="badge ${cy.delta > 0 ? 'badge-up' : 'badge-down'} num">${fmtDeltaWon(cy.delta, cy.initAmt)}</span>`
+          : `<span class="badge badge-neutral">변동 없음</span>`;
+        const cyStepHtml = cy.stepDeltas && cy.stepDeltas.length > 0
+          ? `<div class="cy-steps">${cy.stepDeltas.map(sd => `<span class="cy-step-tag ${sd.delta > 0 ? 'up' : 'down'} num">${esc(sd.label)} ${fmtShortWon(sd.delta)}</span>`).join('')}</div>`
+          : '';
+        cyDeltaCell = `${cyDeltaBadge}${cyStepHtml}`;
+      } else {
+        cyAmtCell = `<span style="color:#94a3b8; font-size:12px;">${esc(yrTitle)} 해당 없음</span>`;
+        cyDeltaCell = `<span style="color:#94a3b8; font-size:12px;">-</span>`;
+      }
+
+      // Current-year advance & progress payment cells
+      const adv = g.adv || { items: [], itemCount: 0, advanceSum: 0, progressSum: 0, advanceCount: 0, progressCount: 0, totalClaimed: 0, memoSummary: '', tooltipText: '', ratio: null, remaining: null, isOver: false, isReturned: false, excessAmount: 0 };
+      let advAmtCell = '';
+      let remAmtCell = '';
+      if (cy.matched && cy.latestAmt !== null) {
+        const hasClaim = adv.totalClaimed > 0;
+        const ratioBadge = adv.ratio !== null ? `<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">${adv.ratio.toFixed(1)}%</span>` : '';
+        const typeBadges = [];
+        if (adv.advanceCount > 0) typeBadges.push(`<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">선금 ${fmtShortWon(adv.advanceSum).replace(/^\+/, '')}(${adv.advanceCount})</span>`);
+        if (adv.progressCount > 0) typeBadges.push(`<span class="badge badge-prog num" style="font-size:10px; padding:1px 5px;">기성 ${fmtShortWon(adv.progressSum).replace(/^\+/, '')}(${adv.progressCount})</span>`);
+        advAmtCell = `
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
+            <strong class="num" style="color:${hasClaim ? '#047857' : '#94a3b8'};">${hasClaim ? fmtWon(adv.totalClaimed) : '미입력 (0원)'}</strong>
+            ${ratioBadge}
+            <button type="button" class="btn btn-xs" onclick="event.stopPropagation(); openAdvanceModal('${esc(g.id)}')">${adv.itemCount > 0 ? `관리 (${adv.itemCount}건)` : '입력'}</button>
+          </div>
+          ${typeBadges.length > 0 ? `<div style="display:flex; gap:3px; flex-wrap:wrap; margin-top:2px;">${typeBadges.join('')}</div>` : ''}
+          ${adv.memoSummary ? `<div class="adv-memo-preview" title="${esc(adv.tooltipText)}">📝 ${esc(adv.memoSummary)}</div>` : ''}
+        `;
+        if (adv.isOver && adv.isReturned) {
+          remAmtCell = `
+            <strong class="num" style="color:#065f46;">0원</strong>
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:3px;">
+              <span class="badge badge-down num" style="font-size:10px;">반환완료 (${fmtShortWon(adv.excessAmount).replace(/^\+/, '')})</span>
+              <button type="button" class="btn btn-xs" onclick="event.stopPropagation(); toggleAdvanceReturned('${esc(g.id)}')">반환 취소</button>
+            </div>
+          `;
+        } else if (adv.isOver && !adv.isReturned) {
+          remAmtCell = `
+            <strong class="num" style="color:var(--up);">${fmtWon(adv.remaining)}</strong>
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:3px;">
+              <span class="badge badge-up" style="font-size:10px;">초과 미반환</span>
+              <button type="button" class="btn btn-xs btn-soft" onclick="event.stopPropagation(); toggleAdvanceReturned('${esc(g.id)}')">반환 처리</button>
+            </div>
+          `;
+        } else {
+          remAmtCell = `<strong class="num" style="color:#065f46;">${fmtWon(adv.remaining)}</strong>`;
+        }
+      } else {
+        advAmtCell = `<span style="color:#94a3b8; font-size:12px;">-</span>`;
+        remAmtCell = `<span style="color:#94a3b8; font-size:12px;">-</span>`;
+      }
+
+      const flowSteps = [];
+      for (const p of g.phases) {
+        for (const s of p.steps) {
+          if (s.diff && s.diff.changes.length > 0) {
+            const label = g.isLongTerm ? `${p.label} ${s.stepLabel}` : s.stepLabel;
+            const summary = s.diff.pills.map(pl => pl.text).join(' · ');
+            flowSteps.push(`<span class="flow-step-chip num"><strong>${esc(label)}:</strong> ${esc(summary)}</span>`);
+          }
+        }
+      }
+      const flowHtml = flowSteps.length > 0
+        ? `<div class="flow-summary">${flowSteps.join('<span class="flow-arrow">→</span>')}</div>`
+        : `<span style="color:#94a3b8; font-size:12px;">최초 계약 유지 (변경 없음)</span>`;
+
+      return `
+        <tr class="${sel}" data-gid="${esc(g.id)}">
+          <td style="min-width:210px; max-width:280px;">
+            <div style="font-weight:700; color:#0f172a; margin-bottom:3px; word-break:keep-all;">${esc(g.title)}</div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:2px;">
+              ${g.isLongTerm ? `<span class="badge badge-long">${esc(longLabel)}</span>` : `<span class="badge badge-init">단년도</span>`}
+              ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint" title="${esc(g.consortium.summaryText)}">협정 ${g.consortium.members.length}사</span>` : ''}
+              ${g.warnCount > 0 ? `<span class="badge badge-warn">확인 ${g.warnCount}</span>` : ''}
+            </div>
+            <div style="font-size:11.5px; color:var(--ink-muted);">${esc(g.client || '발주처 미상')}</div>
+          </td>
+          <td class="num" style="white-space:nowrap;">
+            <div style="font-weight:700; color:#0f172a;">PDF ${g.docCount}건 · 변경 ${g.changeCount}회</div>
+            <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">최근 ${esc(g.latestDate || '-')}</div>
+          </td>
+          <td class="num" style="white-space:nowrap;">
+            <div style="font-size:11px; color:var(--ink-muted);">${fmtWon(g.initAmt)} →</div>
+            <div style="margin-bottom:3px;"><strong style="color:#0f172a;">${fmtWon(g.currentAmt)}</strong></div>
+            ${amtDeltaHtml}
+          </td>
+          <td class="col-cy num" style="white-space:nowrap;">${cyAmtCell}</td>
+          <td class="col-cy" style="min-width:170px;">${cyDeltaCell}</td>
+          <td class="col-adv" style="min-width:185px;">${advAmtCell}</td>
+          <td class="col-adv num" style="white-space:nowrap;">${remAmtCell}</td>
+          <td class="num" style="white-space:nowrap;">
+            <div style="margin-bottom:3px;">${esc(g.initEndDate || '-')} → <strong>${esc(g.latestEndDate || '-')}</strong></div>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              ${endDeltaHtml}
+              <span style="font-size:11px; color:var(--ink-muted);">착수 ${esc(g.startDate || '-')}</span>
+            </div>
+          </td>
+          <td style="min-width:240px;">${flowHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    body.innerHTML = `
+      <table class="overview-table">
+        <thead>
+          <tr>
+            <th>사업명 / 발주처</th>
+            <th>이력 현황</th>
+            <th>총괄(전체) 금액 및 증감</th>
+            <th class="col-cy">금차년도(${esc(yrTitle)}) 계약금액</th>
+            <th class="col-cy">금차년도 금액 변동사항</th>
+            <th class="col-adv">금차 선금·기성 신청액</th>
+            <th class="col-adv">금차 청구잔액</th>
+            <th>계약기간 변화</th>
+            <th>단계별 주요 변경 흐름</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+
+    body.querySelectorAll('tbody tr[data-gid]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        state.selectedGroupId = tr.getAttribute('data-gid');
+        state.selectedPhase = 'all';
+        renderOverviewTable();
+        renderSidebar();
+        renderDetail();
+      });
+    });
+  }
+
+  function getFilteredSortedGroups() {
+    const q = state.searchQuery.trim().toLowerCase();
+    let list = state.groups.filter(g => {
+      if (state.filter === 'changed' && g.changeCount === 0) return false;
+      if (state.filter === 'longterm' && !g.isLongTerm) return false;
+      if (state.filter === 'warn' && g.warnCount === 0) return false;
+      if (q && !g.searchBlob.includes(q)) return false;
+      return true;
+    });
+
+    list.sort((a, b) => {
+      switch (state.sortBy) {
+        case 'name': return a.title.localeCompare(b.title, 'ko');
+        case 'changeCount': return b.changeCount - a.changeCount || (b.latestDate || '').localeCompare(a.latestDate || '');
+        case 'amount': return (b.currentAmt || 0) - (a.currentAmt || 0);
+        case 'latestDate':
+        default:
+          return (b.latestDate || '').localeCompare(a.latestDate || '') || a.title.localeCompare(b.title, 'ko');
+      }
+    });
+    return list;
+  }
+
+  function renderSidebar() {
+    const list = getFilteredSortedGroups();
+    document.getElementById('sidebarCount').textContent = `사업 ${list.length}건`;
+    const container = document.getElementById('projectList');
+
+    if (state.groups.length === 0) {
+      container.innerHTML = `<div style="padding:28px 14px; text-align:center; color:#94a3b8; font-size:12.5px;">PDF 파일을 올리거나<br>상단의 <strong>샘플 체험</strong>을 눌러보세요.</div>`;
+      return;
+    }
+    if (list.length === 0) {
+      container.innerHTML = `<div style="padding:28px 14px; text-align:center; color:#94a3b8; font-size:12.5px;">검색 조건에 맞는 사업이 없습니다.</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(g => {
+      const sel = g.id === state.selectedGroupId ? 'selected' : '';
+      const phaseNums = g.phases.map(p => p.phaseNum).filter(n => n > 0);
+      const longLabel = phaseNums.length > 0
+        ? `장기계속 ${phaseNums.length === 1 ? phaseNums[0] + '차' : phaseNums[0] + '~' + phaseNums[phaseNums.length - 1] + '차'}`
+        : '장기계속';
+      const deltaBadge = g.totalAmtDelta && g.totalAmtDelta !== 0
+        ? `<span class="badge ${g.totalAmtDelta > 0 ? 'badge-up' : 'badge-down'} num">${fmtShortWon(g.totalAmtDelta)}</span>`
+        : '';
+
+      return `
+        <div class="proj-item ${sel}" data-gid="${esc(g.id)}">
+          <div class="proj-title">${esc(g.title)}</div>
+          <div class="proj-meta">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(g.client || '발주처 미상')}</span>
+            <span class="num" style="flex-shrink:0;">${esc(g.latestDate || '-')}</span>
+          </div>
+          <div class="proj-badges">
+            ${g.isLongTerm ? `<span class="badge badge-long">${esc(longLabel)}</span>` : `<span class="badge badge-init">단년도</span>`}
+            ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint" title="${esc(g.consortium.summaryText)}">협정 ${g.consortium.members.length}사</span>` : ''}
+            ${g.changeCount > 0 ? `<span class="badge badge-change">변경 ${g.changeCount}회</span>` : `<span class="badge badge-neutral">문서 ${g.docCount}건</span>`}
+            ${g.warnCount > 0 ? `<span class="badge badge-warn">확인 ${g.warnCount}</span>` : ''}
+          </div>
+          <div class="proj-amount-row">
+            <span class="proj-amount num">${fmtWon(g.currentAmt)}</span>
+            ${deltaBadge}
+          </div>
+          ${g.cy && g.cy.matched && g.cy.latestAmt !== null && (g.isLongTerm || (g.cy.delta !== null && g.cy.delta !== 0)) ? `
+          <div class="proj-cy-row num">
+            <span>금차(${state.selectedYear === 'latest' ? '최신' : esc(state.selectedYear) + '년'}·${esc(g.cy.phaseLabels.join(','))}): ${fmtWon(g.cy.latestAmt)}</span>
+            ${g.cy.delta !== null && g.cy.delta !== 0
+              ? `<span class="badge ${g.cy.delta > 0 ? 'badge-up' : 'badge-down'}" style="font-size:10px; padding:1px 5px;">${fmtShortWon(g.cy.delta)}</span>`
+              : ''}
+          </div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.proj-item').forEach(el => {
+      el.addEventListener('click', () => {
+        state.selectedGroupId = el.getAttribute('data-gid');
+        state.selectedPhase = 'all';
+        renderOverviewTable();
+        renderSidebar();
+        renderDetail();
+      });
+    });
+  }
+
+  function renderDetail() {
+    const panel = document.getElementById('detailPanel');
+    const g = state.groups.find(x => x.id === state.selectedGroupId);
+
+    if (!g) {
+      panel.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🗂️</div>
+          <h2>나라장터 전자계약서 PDF를 올려 흐름을 정리해 보세요</h2>
+          <p>
+            계약일과 용역명이 담긴 전자계약서 PDF들을 순서 없이 한꺼번에 끌어다 놓으면,<br>
+            동일 사업을 자동으로 묶고 <strong>장기계속 차수(1차·2차…)</strong>와 <strong>변경 이력(최초→변경1→변경2)</strong>별<br>
+            금액·기간 변화와 변경사유를 타임라인과 비교표로 한눈에 정리합니다.
+          </p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">+ PDF 파일 선택</button>
+            <button class="btn btn-soft" onclick="loadSampleData()">샘플 데이터로 체험하기</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const visiblePhases = (state.selectedPhase === 'all')
+      ? g.phases
+      : g.phases.filter(p => String(p.phaseNum) === String(state.selectedPhase));
+
+    // Summary cards
+    const amtDeltaHtml = g.totalAmtDelta && g.totalAmtDelta !== 0
+      ? `<span class="badge ${g.totalAmtDelta > 0 ? 'badge-up' : 'badge-down'} num">${fmtDeltaWon(g.totalAmtDelta, g.initAmt)}</span>`
+      : `<span class="badge badge-neutral">변동 없음</span>`;
+
+    const endDeltaHtml = g.totalEndDeltaDays && g.totalEndDeltaDays !== 0
+      ? `<span class="badge ${g.totalEndDeltaDays > 0 ? 'badge-warn' : 'badge-down'} num">${g.totalEndDeltaDays > 0 ? '+' + g.totalEndDeltaDays + '일 연장' : g.totalEndDeltaDays + '일 단축'}</span>`
+      : `<span class="badge badge-neutral">변동 없음</span>`;
+
+    const otherGroupsCount = state.groups.length - 1;
+
+    let html = `
+      <div class="detail-header">
+        <div style="flex:1; min-width:260px;">
+          <div class="detail-title-row">
+            <h2 class="detail-title">${esc(g.title)}</h2>
+            <button class="btn btn-xs" onclick="renameProject('${esc(g.id)}')" title="표시 이름 변경">이름 수정</button>
+            ${g.isLongTerm ? `<span class="badge badge-long">장기계속계약</span>` : `<span class="badge badge-init">단년도계약</span>`}
+            ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint">공동도급 · ${g.consortium.members.length}개사</span>` : ''}
+            ${g.warnCount > 0 ? `<span class="badge badge-warn">확인 필요 ${g.warnCount}건</span>` : ''}
+          </div>
+          <div class="detail-sub">
+            <span>발주처: <strong>${esc(g.client || '-')}</strong></span>
+            <span>계약상대자: <strong>${esc(g.contractor || '-')}</strong></span>
+            <span class="num">최근 기준일: <strong>${esc(g.latestDate || '-')}</strong></span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-soft" onclick="openConsortiumModal('${esc(g.id)}')">${g.consortium && g.consortium.enabled ? '협정(도급사) 수정' : '협정(공동도급) 설정'}</button>
+          ${otherGroupsCount > 0 ? `<button class="btn btn-sm" onclick="openMergeModal('${esc(g.id)}')">다른 사업과 병합</button>` : ''}
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="sum-card">
+          <div class="sum-label">${g.isLongTerm ? '총괄 계약금액 흐름' : '최초 → 현행 계약금액'}</div>
+          <div class="sum-flow num">${fmtWon(g.initAmt)} →</div>
+          <div class="sum-main num">${fmtWon(g.currentAmt)}</div>
+          <div class="sum-delta">${amtDeltaHtml}</div>
+        </div>
+        <div class="sum-card" style="background:linear-gradient(180deg, #f8fbff, #ffffff); border-color:var(--primary-border);">
+          <div class="sum-label" style="color:#1e40af;">${state.selectedYear === 'latest' ? '최신 차수' : `금차년도(${esc(state.selectedYear)}년)`} 계약금액 · 변동사항</div>
+          ${g.cy && g.cy.matched && g.cy.latestAmt !== null ? `
+            <div class="sum-flow num">${esc(g.cy.phaseLabels.join(', '))}${g.cy.matchType === 'carryover' ? ' (이월)' : ''} · 최초 ${fmtWon(g.cy.initAmt)} →</div>
+            <div class="sum-main num" style="color:#1e3a8a;">${fmtWon(g.cy.latestAmt)}</div>
+            <div class="sum-delta">
+              ${g.cy.delta !== null && g.cy.delta !== 0
+                ? `<span class="badge ${g.cy.delta > 0 ? 'badge-up' : 'badge-down'} num">${fmtDeltaWon(g.cy.delta, g.cy.initAmt)}</span>`
+                : `<span class="badge badge-neutral">금차 변동 없음</span>`}
+            </div>
+            ${g.cy.stepDeltas && g.cy.stepDeltas.length > 0 ? `
+            <div class="cy-steps">
+              ${g.cy.stepDeltas.map(sd => `<span class="cy-step-tag ${sd.delta > 0 ? 'up' : 'down'} num">${esc(sd.label)} ${fmtShortWon(sd.delta)}</span>`).join('')}
+            </div>` : ''}
+          ` : `
+            <div class="sum-flow">${esc(state.selectedYear)}년 해당 계약 없음</div>
+            <div class="sum-main" style="color:#94a3b8; font-size:15px;">-</div>
+            <div class="sum-delta"><span class="badge badge-neutral num">최신 ${esc(g.phases[g.phases.length - 1].label)}: ${fmtWon(g.latestPhaseAmt)}</span></div>
+          `}
+        </div>
+        <div class="sum-card" style="background:linear-gradient(180deg, #f0fdf4, #ffffff); border-color:#a7f3d0;">
+          <div class="sum-label" style="color:#065f46; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span>${state.selectedYear === 'latest' ? '최신 차수' : `금차년도(${esc(state.selectedYear)}년)`} 선금·기성 · 청구잔액</span>
+            ${g.cy && g.cy.matched && g.cy.latestAmt !== null
+              ? `<button type="button" class="btn btn-xs" onclick="openAdvanceModal('${esc(g.id)}')">내역 입력/수정</button>`
+              : ''}
+          </div>
+          ${g.cy && g.cy.matched && g.cy.latestAmt !== null ? `
+            <div class="sum-flow num" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <span>선금 <strong>${fmtWon(g.adv.advanceSum)}</strong> · 기성 <strong>${fmtWon(g.adv.progressSum)}</strong></span>
+              ${g.adv.ratio !== null ? `<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">합계 ${g.adv.ratio.toFixed(1)}%</span>` : ''}
+            </div>
+            <div class="sum-main num" style="color:${(g.adv.isOver && !g.adv.isReturned) ? 'var(--up)' : '#065f46'};">잔액 ${fmtWon(g.adv.remaining)}</div>
+            ${g.adv.isOver && g.adv.isReturned
+              ? `<div class="sum-delta"><span class="badge badge-down num">초과분 ${fmtWon(g.adv.excessAmount)} 반환 완료</span><button type="button" class="btn btn-xs" onclick="toggleAdvanceReturned('${esc(g.id)}')">반환 취소</button></div>`
+              : (g.adv.isOver
+                ? `<div class="sum-delta"><span class="badge badge-up num">초과 ${fmtWon(g.adv.excessAmount)} 미반환</span><button type="button" class="btn btn-xs btn-soft" onclick="toggleAdvanceReturned('${esc(g.id)}')">반환 완료 처리</button></div>`
+                : '')}
+            ${g.adv.items && g.adv.items.length > 0
+              ? `<div class="adv-mini-list">${g.adv.items.map(it => `
+                  <div class="adv-mini-item">
+                    <div class="adv-mini-top">
+                      <span><span class="badge ${it.type === '기성금' ? 'badge-prog' : 'badge-down'}" style="font-size:10px; padding:1px 5px;">${esc(it.type)}</span>${it.date ? ` <span class="num" style="color:#64748b;">${esc(it.date)}</span>` : ''}</span>
+                      <strong class="num" style="color:#0f172a;">${fmtWon(it.amount)}</strong>
+                    </div>
+                    ${it.memo ? `<div style="color:#475569;">${esc(it.memo)}</div>` : ''}
+                  </div>
+                `).join('')}</div>`
+              : `<div style="font-size:11.5px; color:#64748b; margin-top:5px;">선금(여러 회차)·기성금 내역을 추가해 기록해 두세요.</div>`}
+          ` : `
+            <div class="sum-flow">${esc(state.selectedYear)}년 해당 계약 없음</div>
+            <div class="sum-main" style="color:#94a3b8; font-size:15px;">-</div>
+          `}
+        </div>
+        <div class="sum-card">
+          <div class="sum-label">${g.isLongTerm ? '총괄 계약기간 변화' : '계약기간 변화'}</div>
+          <div class="sum-flow num">착수 ${esc(g.startDate || '-')} · 최초완료 ${esc(g.initEndDate || '-')}</div>
+          <div class="sum-main num">완료 ${esc(g.latestEndDate || '-')}</div>
+          <div class="sum-delta">${endDeltaHtml}</div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-label">문서 · 변경 이력 현황</div>
+          <div class="sum-flow">총 ${g.phases.length}개 차수 트랙</div>
+          <div class="sum-main num">PDF ${g.docCount}건 · 변경 ${g.changeCount}회</div>
+          <div class="sum-delta">
+            <span class="badge badge-neutral num">최근 ${esc(g.latestDate || '-')}</span>
+          </div>
+        </div>
+      </div>
+
+      ${g.consortium && g.consortium.enabled ? renderConsortiumCard(g) : ''}
+
+      <div class="controls-bar">
+        <div class="phase-tabs">
+          ${g.phases.length > 1 ? `
+            <button class="phase-btn ${state.selectedPhase === 'all' ? 'active' : ''}" onclick="setPhase('all')">전체 차수</button>
+            ${g.phases.map(p => `<button class="phase-btn ${String(state.selectedPhase) === String(p.phaseNum) ? 'active' : ''}" onclick="setPhase('${p.phaseNum}')">${esc(p.label)} (${p.steps.length})</button>`).join('')}
+          ` : ''}
+        </div>
+        <div class="tab-group">
+          <button class="tab-btn ${state.viewMode === 'timeline' ? 'active' : ''}" onclick="setViewMode('timeline')">흐름 타임라인</button>
+          <button class="tab-btn ${state.viewMode === 'matrix' ? 'active' : ''}" onclick="setViewMode('matrix')">한눈에 비교표</button>
+          <button class="tab-btn ${state.viewMode === 'files' ? 'active' : ''}" onclick="setViewMode('files')">파일·분류 관리</button>
+        </div>
+      </div>
+    `;
+
+    if (state.viewMode === 'timeline') {
+      html += renderTimelineView(g, visiblePhases);
+    } else if (state.viewMode === 'matrix') {
+      html += renderMatrixView(g, visiblePhases);
+    } else {
+      html += renderFilesView(g);
+    }
+
+    panel.innerHTML = html;
+  }
+
+  function renderConsortiumCard(g) {
+    const cons = g.consortium;
+    const yrLabel = state.selectedYear === 'latest' ? '최신 차수' : `${state.selectedYear}년`;
+    const shareWarn = Math.abs(cons.shareSum - 100) > 0.01;
+    let sumCy = 0, sumAdv = 0, sumProg = 0, sumClaim = 0, sumRem = 0;
+
+    const rows = cons.members.map(m => {
+      if (m.cyAmt !== null) sumCy += m.cyAmt;
+      sumAdv += m.advanceSum;
+      sumProg += m.progressSum;
+      sumClaim += m.totalClaimed;
+      if (m.remaining !== null) sumRem += m.remaining;
+
+      const deltaBadge = (m.cyDelta !== null && m.cyDelta !== 0)
+        ? `<div class="cell-sub ${m.cyDelta > 0 ? 'up' : 'down'} num">${fmtShortWon(m.cyDelta)}</div>`
+        : '';
+
+      let remCell = '-';
+      if (m.cyAmt !== null) {
+        if (m.isOver && m.isReturned) {
+          remCell = `<strong class="num" style="color:#065f46;">0원</strong>
+            <div style="display:flex; align-items:center; gap:4px; margin-top:2px; flex-wrap:wrap;">
+              <span class="badge badge-down" style="font-size:10px; padding:1px 5px;">반환완료</span>
+              <button type="button" class="btn btn-xs" onclick="toggleMemberReturned('${esc(g.id)}', '${esc(m.name)}')">취소</button>
+            </div>`;
+        } else if (m.isOver) {
+          remCell = `<strong class="num" style="color:var(--up);">${fmtWon(m.remaining)}</strong>
+            <div style="display:flex; align-items:center; gap:4px; margin-top:2px; flex-wrap:wrap;">
+              <span class="badge badge-up" style="font-size:10px; padding:1px 5px;">초과</span>
+              <button type="button" class="btn btn-xs btn-soft" onclick="toggleMemberReturned('${esc(g.id)}', '${esc(m.name)}')">반환 처리</button>
+            </div>`;
+        } else {
+          remCell = `<strong class="num" style="color:#065f46;">${fmtWon(m.remaining)}</strong>`;
+        }
+      }
+
+      return `
+        <tr>
+          <td style="white-space:nowrap;"><span class="badge ${m.role === '대표사' ? 'badge-joint' : 'badge-neutral'}">${esc(m.role)}</span></td>
+          <td><strong>${esc(m.name)}</strong>${m.customCyAmt !== null ? ` <span class="badge badge-neutral" style="font-size:10px;">직접입력</span>` : ''}</td>
+          <td class="num" style="white-space:nowrap;">${m.share !== null ? m.share + '%' : '-'}</td>
+          <td class="num" style="white-space:nowrap;"><strong>${fmtWon(m.cyAmt)}</strong>${deltaBadge}</td>
+          <td class="num" style="white-space:nowrap; color:#047857;">${fmtWon(m.advanceSum)}</td>
+          <td class="num" style="white-space:nowrap; color:#0369a1;">${fmtWon(m.progressSum)}</td>
+          <td class="num" style="white-space:nowrap;"><strong>${fmtWon(m.totalClaimed)}</strong>${m.ratio !== null ? ` <span class="badge badge-down" style="font-size:10px; padding:1px 5px;">${m.ratio.toFixed(1)}%</span>` : ''}</td>
+          <td class="white-space:nowrap;">${remCell}</td>
+          <td style="white-space:nowrap; text-align:right;">
+            ${g.cy && g.cy.matched && g.cy.latestAmt !== null
+              ? `<button type="button" class="btn btn-xs btn-soft" onclick="openAdvanceModal('${esc(g.id)}', '${esc(m.name)}')">청구 입력</button>`
+              : '-'}
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const unassignedHtml = cons.unassignedItems.length > 0 ? `
+      <div style="margin-top:8px; font-size:12px; color:#92400e; background:var(--warn-soft); border:1px solid var(--warn-border); border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span>법인 미지정 선금·기성 내역이 <strong>${cons.unassignedItems.length}건</strong> 있습니다 (${fmtWon(cons.unassignedItems.reduce((a, x) => a + x.amount, 0))}). 각 법인으로 배정해 주세요.</span>
+        <button type="button" class="btn btn-xs" onclick="openAdvanceModal('${esc(g.id)}', '')">법인 지정하기</button>
+      </div>
+    ` : '';
+
+    return `
+      <div class="consortium-card">
+        <div class="consortium-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:14px; color:#312e81;">협정(공동도급) 법인별 금차년도(${esc(yrLabel)}) 현황</strong>
+            <span class="badge badge-joint">${esc(cons.mode)}</span>
+            <span class="badge ${shareWarn ? 'badge-warn' : 'badge-down'} num">지분 합계 ${cons.shareSum}%</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs" onclick="openConsortiumModal('${esc(g.id)}')">대표사·도급사 편집</button>
+            ${g.cy && g.cy.matched && g.cy.latestAmt !== null
+              ? `<button type="button" class="btn btn-xs btn-soft" onclick="openAdvanceModal('${esc(g.id)}', '')">전체 선금·기성 관리</button>`
+              : ''}
+          </div>
+        </div>
+        <div class="table-wrap" style="border-color:#c7d2fe;">
+          <table class="consortium-table">
+            <thead>
+              <tr>
+                <th>역할</th>
+                <th>법인명</th>
+                <th>지분율</th>
+                <th>금차 계약금액</th>
+                <th>선금 합계</th>
+                <th>기성금 합계</th>
+                <th>합계 (비율)</th>
+                <th>청구잔액</th>
+                <th style="text-align:right;">관리</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">합계</td>
+                <td class="num">${cons.shareSum}%</td>
+                <td class="num">${fmtWon(sumCy)}</td>
+                <td class="num" style="color:#047857;">${fmtWon(sumAdv)}</td>
+                <td class="num" style="color:#0369a1;">${fmtWon(sumProg)}</td>
+                <td class="num">${fmtWon(sumClaim)}</td>
+                <td class="num" style="color:${sumRem < 0 ? 'var(--up)' : '#065f46'};">${fmtWon(sumRem)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        ${unassignedHtml}
+      </div>
+    `;
+  }
+
+  function renderTimelineView(g, phases) {
+    return phases.map(p => {
+      const amtDeltaTag = p.amtDelta && p.amtDelta !== 0
+        ? `<span class="badge ${p.amtDelta > 0 ? 'badge-up' : 'badge-down'} num">${fmtShortWon(p.amtDelta)}</span>`
+        : '';
+      const endDeltaTag = p.endDeltaDays && p.endDeltaDays !== 0
+        ? `<span class="badge ${p.endDeltaDays > 0 ? 'badge-warn' : 'badge-down'} num">${p.endDeltaDays > 0 ? '+' + p.endDeltaDays + '일' : p.endDeltaDays + '일'}</span>`
+        : '';
+
+      const header = g.isLongTerm || phases.length > 1 ? `
+        <div class="phase-header">
+          <h3>${esc(p.label)} 계약 흐름 (${p.steps.length}건 · 변경 ${p.changeCount}회)</h3>
+          <div class="phase-header-stats num">
+            <span>금액: <strong>${fmtWon(p.latestAmt)}</strong> ${amtDeltaTag}</span>
+            <span>완료일: <strong>${esc(p.latestEnd || '-')}</strong> ${endDeltaTag}</span>
+          </div>
+        </div>
+      ` : '';
+
+      const cards = p.steps.map((s, idx) => {
+        const d = s.data;
+        const diff = s.diff;
+        const connector = idx > 0 ? `
+          <div class="tl-connector">
+            <span class="arrow">↓</span>
+            <span>${diff && diff.changes.length > 0 ? diff.changes.map(c => c.field).join(', ') + ' 변경' : '후속 계약 문서'}</span>
+          </div>
+        ` : '';
+
+        const pillsHtml = diff
+          ? diff.pills.map(pl => `<span class="badge ${pl.cls} num">${esc(pl.text)}</span>`).join('')
+          : '';
+
+        const diffTableHtml = (diff && diff.changes.length > 0) ? `
+          <table class="diff-table">
+            <thead>
+              <tr>
+                <th style="width:150px;">변경 항목</th>
+                <th>변경 전</th>
+                <th>변경 후</th>
+                <th style="width:190px;">증감 / 변화</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${diff.changes.map(c => {
+                const badgeCls = c.dir === 'up' ? 'badge-up' : (c.dir === 'down' ? 'badge-down' : (c.dir === 'warn' ? 'badge-warn' : 'badge-change'));
+                return `
+                  <tr>
+                    <td><strong>${esc(c.field)}</strong></td>
+                    <td class="diff-before num">${esc(c.before)}</td>
+                    <td class="diff-after num">${esc(c.after)}</td>
+                    <td><span class="badge ${badgeCls} num">${esc(c.deltaText || '변경됨')}</span></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        ` : '';
+
+        const warnHtml = s.warnings.length > 0
+          ? `<div class="warn-box">⚠️ ${s.warnings.map(w => esc(w)).join(' / ')}</div>`
+          : '';
+
+        const reasonHtml = d['변경사유']
+          ? `<div class="reason-box"><strong>변경사유:</strong> ${esc(d['변경사유'])}</div>`
+          : '';
+
+        return `
+          ${connector}
+          <article class="tl-card ${s.isChange ? 'is-change' : ''} ${s.warnings.length > 0 ? 'has-warn' : ''}">
+            <div class="tl-card-head">
+              <div class="tl-card-left">
+                <span class="badge ${s.isChange ? 'badge-change' : 'badge-init'}">${esc(s.stepLabel)}</span>
+                <span class="tl-date num">${esc(s.effDate || '날짜 미상')}</span>
+                ${d['계약번호'] ? `<span class="tl-cno num">계약번호: ${esc(d['계약번호'])}</span>` : ''}
+                ${diff && diff.isSyntheticBefore ? `<span class="badge badge-neutral">문서 내 변경전/후 기준</span>` : ''}
+                ${s.doc.method === 'ocr' ? `<span class="badge badge-warn">OCR 인식</span>` : ''}
+              </div>
+              <div class="tl-actions">
+                <button class="btn btn-xs" onclick="openEditModal('${esc(s.doc.id)}')">수정</button>
+                <button class="btn btn-xs" onclick="openRawModal('${esc(s.doc.id)}')">원문 보기</button>
+                <button class="btn btn-xs" onclick="openMoveModal('${esc(s.doc.id)}')">이동</button>
+                <button class="btn btn-xs btn-danger-ghost" onclick="deleteDoc('${esc(s.doc.id)}')">삭제</button>
+              </div>
+            </div>
+            ${pillsHtml ? `<div class="tl-pills">${pillsHtml}</div>` : ''}
+            ${warnHtml}
+            ${diffTableHtml}
+            <div class="snapshot-grid">
+              <div class="snap-item">
+                <div class="k">금차 계약금액</div>
+                <div class="v num">${fmtWon(curAmtOf(d))}</div>
+              </div>
+              ${g.isLongTerm ? `
+              <div class="snap-item">
+                <div class="k">총괄 계약금액</div>
+                <div class="v num">${fmtWon(parseMoney(d['총괄계약금액']))}</div>
+              </div>` : ''}
+              <div class="snap-item">
+                <div class="k">착수일 ~ 완료일</div>
+                <div class="v num">${esc(d['착수일'] || '-')} ~ ${esc(d['완료일'] || '-')}</div>
+              </div>
+              ${g.isLongTerm ? `
+              <div class="snap-item">
+                <div class="k">총괄 완료일</div>
+                <div class="v num">${esc(d['총괄완료일'] || '-')}</div>
+              </div>` : ''}
+              ${parseMoney(d['계약보증금']) !== null ? `
+              <div class="snap-item">
+                <div class="k">계약보증금</div>
+                <div class="v num">${fmtWon(parseMoney(d['계약보증금']))}</div>
+              </div>` : ''}
+            </div>
+            ${reasonHtml}
+            <div class="tl-foot">
+              <span>📎 ${esc(s.doc.fileName || '파일명 없음')}</span>
+              <span>기준일 출처: ${esc(d['기준일_출처'] || (d['변경계약일'] ? '변경계약일' : (d['계약일'] ? '계약일' : '파일명')))}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      return `<div class="phase-section">${header}${cards}</div>`;
+    }).join('');
+  }
+
+  function renderMatrixView(g, phases) {
+    let rows = '';
+    for (const p of phases) {
+      if (g.isLongTerm || phases.length > 1) {
+        rows += `<tr class="phase-divider"><td colspan="12">${esc(p.label)} (${p.steps.length}건 · 변경 ${p.changeCount}회 · 누적금액 변화 ${p.amtDelta !== null ? fmtDeltaWon(p.amtDelta, p.initAmt) : '-'})</td></tr>`;
+      }
+      for (const s of p.steps) {
+        const d = s.data;
+        const ck = s.diff ? s.diff.changedKeys : new Set();
+        const curAmt = curAmtOf(d);
+        const totAmt = parseMoney(d['총괄계약금액']);
+        const amtCellCls = ck.has('금차계약금액') ? (s.diff.amountDelta > 0 ? 'cell-changed-up' : 'cell-changed-down') : '';
+        const totAmtChange = s.diff ? s.diff.changes.find(c => c.field === '총괄 계약금액') : null;
+        const totCellCls = totAmtChange ? (totAmtChange.dir === 'up' ? 'cell-changed-up' : 'cell-changed-down') : '';
+        const endCellCls = ck.has('완료일') ? (s.diff.endDaysDelta > 0 ? 'cell-changed-warn' : 'cell-changed-down') : '';
+        const totEndChange = s.diff ? s.diff.changes.find(c => c.field === '총괄 완료일') : null;
+        const totEndCls = totEndChange ? (totEndChange.dir === 'warn' ? 'cell-changed-warn' : 'cell-changed-down') : '';
+        const startCls = ck.has('착수일') ? 'cell-changed-warn' : '';
+
+        rows += `
+          <tr>
+            <td style="white-space:nowrap;"><strong>${esc(p.label)}</strong></td>
+            <td style="white-space:nowrap;"><span class="badge ${s.isChange ? 'badge-change' : 'badge-init'}">${esc(s.stepLabel)}</span></td>
+            <td class="num" style="white-space:nowrap;">${esc(s.effDate || '-')}</td>
+            <td class="num" style="white-space:nowrap;">${esc(d['계약번호'] || '-')}</td>
+            <td class="num ${totCellCls}" style="white-space:nowrap;">
+              ${fmtWon(totAmt)}
+              ${totAmtChange ? `<span class="cell-sub ${totAmtChange.dir}">${esc(totAmtChange.deltaText)}</span>` : ''}
+            </td>
+            <td class="num ${amtCellCls}" style="white-space:nowrap;">
+              <strong>${fmtWon(curAmt)}</strong>
+            </td>
+            <td class="num" style="white-space:nowrap;">
+              ${s.diff && s.diff.amountDelta !== null && s.diff.amountDelta !== 0
+                ? `<span class="badge ${s.diff.amountDelta > 0 ? 'badge-up' : 'badge-down'}">${fmtShortWon(s.diff.amountDelta)}</span>`
+                : '-'}
+            </td>
+            <td class="num ${startCls}" style="white-space:nowrap;">${esc(d['착수일'] || '-')}</td>
+            <td class="num ${endCellCls}" style="white-space:nowrap;">
+              ${esc(d['완료일'] || '-')}
+              ${s.diff && s.diff.endDaysDelta ? `<span class="cell-sub ${s.diff.endDaysDelta > 0 ? 'warn' : 'down'}">${s.diff.endDaysDelta > 0 ? '+' + s.diff.endDaysDelta + '일' : s.diff.endDaysDelta + '일'}</span>` : ''}
+            </td>
+            <td class="num ${totEndCls}" style="white-space:nowrap;">
+              ${esc(d['총괄완료일'] || '-')}
+              ${totEndChange ? `<span class="cell-sub ${totEndChange.dir === 'warn' ? 'warn' : 'down'}">${esc(totEndChange.deltaText)}</span>` : ''}
+            </td>
+            <td style="min-width:170px;">${s.diff ? s.diff.pills.map(pl => `<span class="badge ${pl.cls}" style="margin:1px;">${esc(pl.text)}</span>`).join('') : '-'}</td>
+            <td style="min-width:180px;">${esc(d['변경사유'] || '-')}<div style="font-size:11px; color:#94a3b8; margin-top:3px;">${esc(s.doc.fileName || '')}</div></td>
+          </tr>
+        `;
+      }
+    }
+
+    return `
+      <div class="table-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>차수</th>
+              <th>구분</th>
+              <th>기준일</th>
+              <th>계약번호</th>
+              <th>총괄계약금액</th>
+              <th>금차계약금액</th>
+              <th>직전대비</th>
+              <th>착수일</th>
+              <th>완료일</th>
+              <th>총괄완료일</th>
+              <th>주요 변경사항</th>
+              <th>변경사유 / 파일명</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderFilesView(g) {
+    const allDocs = g.phases.flatMap(p => p.steps.map(s => ({ phaseLabel: p.label, step: s })));
+    const rows = allDocs.map(({ phaseLabel, step }) => `
+      <tr>
+        <td style="white-space:nowrap;"><span class="badge badge-long">${esc(phaseLabel)}</span></td>
+        <td style="white-space:nowrap;"><span class="badge ${step.isChange ? 'badge-change' : 'badge-init'}">${esc(step.stepLabel)}</span></td>
+        <td><strong>${esc(step.doc.fileName || '-')}</strong><div style="font-size:11px; color:#64748b;">추출: ${esc(step.doc.method || 'unknown')} · 계약번호: ${esc(step.data['계약번호'] || '-')}</div></td>
+        <td class="num" style="white-space:nowrap;">${esc(step.effDate || '-')}</td>
+        <td class="num" style="white-space:nowrap;">${fmtWon(curAmtOf(step.data))}</td>
+        <td style="white-space:nowrap; text-align:right;">
+          <button class="btn btn-xs" onclick="openEditModal('${esc(step.doc.id)}')">수정</button>
+          <button class="btn btn-xs" onclick="splitDocToNewGroup('${esc(step.doc.id)}')">별도 사업 분리</button>
+          <button class="btn btn-xs" onclick="openMoveModal('${esc(step.doc.id)}')">다른 사업 이동</button>
+          <button class="btn btn-xs btn-danger-ghost" onclick="deleteDoc('${esc(step.doc.id)}')">삭제</button>
+        </td>
+      </tr>
+    `).join('');
+
+    return `
+      <div style="font-size:12.5px; color:#475569; margin-bottom:10px;">
+        용역명이 크게 바뀌어 잘못 묶이거나 분리된 PDF가 있다면 아래에서 직접 분리·이동할 수 있습니다.
+      </div>
+      <div class="table-wrap">
+        <table class="matrix-table" style="min-width:740px;">
+          <thead>
+            <tr>
+              <th>차수</th>
+              <th>단계</th>
+              <th>파일명 / 정보</th>
+              <th>기준일</th>
+              <th>금차금액</th>
+              <th style="text-align:right;">관리</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  /* -------------------- Interactive Actions -------------------- */
+  window.setPhase = function(ph) {
+    state.selectedPhase = ph;
+    renderDetail();
+  };
+  window.setViewMode = function(mode) {
+    state.viewMode = mode;
+    renderDetail();
+  };
+  window.closeModal = function(id) {
+    document.getElementById(id).classList.remove('open');
+  };
+  window.renameProject = function(gid) {
+    const g = state.groups.find(x => x.id === gid);
+    if (!g) return;
+    const next = prompt('사업 표시 이름을 입력하세요:', g.title);
+    if (next !== null && next.trim()) {
+      state.groupTitles[gid] = next.trim();
+      saveState();
+      renderAll();
+      showToast('사업 이름이 변경되었습니다.');
+    }
+  };
+  window.deleteDoc = function(docId) {
+    const doc = state.docs.find(d => d.id === docId);
+    if (!doc) return;
+    if (!confirm(`"${doc.fileName}" 문서를 목록에서 삭제할까요?`)) return;
+    state.docs = state.docs.filter(d => d.id !== docId);
+    saveState();
+    renderAll();
+    showToast('문서를 삭제했습니다.');
+  };
+  window.splitDocToNewGroup = function(docId) {
+    const doc = state.docs.find(d => d.id === docId);
+    if (!doc) return;
+    const newGid = 'manual_' + uid();
+    doc.manualGroupId = newGid;
+    state.selectedGroupId = newGid;
+    state.selectedPhase = 'all';
+    saveState();
+    renderAll();
+    showToast('선택한 문서를 별도 사업으로 분리했습니다.');
+  };
+  window.openEditModal = function(docId) {
+    const doc = state.docs.find(d => d.id === docId);
+    if (!doc) return;
+    const d = doc.data || {};
+    document.getElementById('editDocId').value = doc.id;
+    document.getElementById('editProjName').value = d['용역명'] || '';
+    document.getElementById('editClient').value = d['발주처'] || '';
+    document.getElementById('editContractor').value = d['계약상대자'] || '';
+    document.getElementById('editContractNo').value = d['계약번호'] || '';
+    document.getElementById('editContractType').value = d['계약구분'] || '최초계약';
+    document.getElementById('editPhase').value = d['장기계속차수'] ?? '';
+    document.getElementById('editChangeRev').value = d['변경차수'] ?? '';
+    document.getElementById('editContractDate').value = d['계약일'] || '';
+    document.getElementById('editChangeDate').value = d['변경계약일'] || '';
+    document.getElementById('editStartDate').value = d['착수일'] || '';
+    document.getElementById('editEndDate').value = d['완료일'] || '';
+    document.getElementById('editTotalEndDate').value = d['총괄완료일'] || '';
+    document.getElementById('editDeposit').value = parseMoney(d['계약보증금']) !== null ? parseMoney(d['계약보증금']).toLocaleString('ko-KR') : '';
+    document.getElementById('editCurAmt').value = curAmtOf(d) !== null ? curAmtOf(d).toLocaleString('ko-KR') : '';
+    document.getElementById('editTotAmt').value = parseMoney(d['총괄계약금액']) !== null ? parseMoney(d['총괄계약금액']).toLocaleString('ko-KR') : '';
+    document.getElementById('editReason').value = d['변경사유'] || '';
+    document.getElementById('editModal').classList.add('open');
+  };
+  window.saveEditDoc = function() {
+    const docId = document.getElementById('editDocId').value;
+    const doc = state.docs.find(d => d.id === docId);
+    if (!doc) return;
+    const d = doc.data || (doc.data = {});
+    const proj = document.getElementById('editProjName').value.trim();
+    if (proj) {
+      d['용역명'] = proj;
+      d['정규화_사업명'] = normalizeProjectKey(proj);
+    }
+    d['발주처'] = document.getElementById('editClient').value.trim();
+    d['계약상대자'] = document.getElementById('editContractor').value.trim();
+    const cno = document.getElementById('editContractNo').value.trim();
+    d['계약번호'] = cno;
+    const mNo = cno.match(/^(.+?)-(\d{2,3})$/);
+    if (mNo) {
+      d['계약번호_기본'] = mNo[1];
+      d['계약번호_변경순번'] = parseInt(mNo[2], 10);
+    } else if (cno) {
+      d['계약번호_기본'] = cno;
+      delete d['계약번호_변경순번'];
+    } else {
+      delete d['계약번호_기본'];
+      delete d['계약번호_변경순번'];
+    }
+    d['계약구분'] = document.getElementById('editContractType').value;
+
+    const phRaw = document.getElementById('editPhase').value.trim();
+    if (phRaw) d['장기계속차수'] = parseInt(phRaw, 10);
+    else delete d['장기계속차수'];
+
+    const rvRaw = document.getElementById('editChangeRev').value.trim();
+    if (rvRaw !== '') d['변경차수'] = parseInt(rvRaw, 10);
+    else delete d['변경차수'];
+
+    d['계약일'] = document.getElementById('editContractDate').value || '';
+    d['변경계약일'] = document.getElementById('editChangeDate').value || '';
+    if (d['변경계약일']) { d['기준일'] = d['변경계약일']; d['기준일_출처'] = '변경계약일'; }
+    else if (d['계약일']) { d['기준일'] = d['계약일']; d['기준일_출처'] = '계약일'; }
+
+    d['착수일'] = document.getElementById('editStartDate').value || '';
+    d['완료일'] = document.getElementById('editEndDate').value || '';
+    d['총괄완료일'] = document.getElementById('editTotalEndDate').value || '';
+
+    const cur = parseMoney(document.getElementById('editCurAmt').value);
+    if (cur !== null) { d['금차계약금액'] = cur; d['계약금액'] = cur; }
+    else { delete d['금차계약금액']; delete d['계약금액']; }
+
+    const tot = parseMoney(document.getElementById('editTotAmt').value);
+    if (tot !== null) d['총괄계약금액'] = tot;
+    else delete d['총괄계약금액'];
+
+    const dep = parseMoney(document.getElementById('editDeposit').value);
+    if (dep !== null) d['계약보증금'] = dep;
+    else delete d['계약보증금'];
+
+    d['변경사유'] = document.getElementById('editReason').value.trim();
+    d['장기계속여부'] = !!(d['장기계속차수'] || d['총괄완료일'] || (tot !== null && cur !== null && tot !== cur));
+
+    // Clear missing warnings if filled
+    doc.warnings = toArr(doc.warnings).filter(w => {
+      if (d['용역명'] && w.includes('용역명')) return false;
+      if (d['기준일'] && w.includes('계약일')) return false;
+      if (cur !== null && w.includes('계약금액')) return false;
+      return true;
+    });
+
+    closeModal('editModal');
+    saveState();
+    renderAll();
+    showToast('수정 내용을 반영하고 변경 흐름을 다시 계산했습니다.');
+  };
+
+  window.openRawModal = function(docId) {
+    const doc = state.docs.find(d => d.id === docId);
+    if (!doc) return;
+    document.getElementById('rawModalTitle').textContent = `원문 텍스트 — ${doc.fileName}`;
+    const fn = doc.filenameInfo || {};
+    document.getElementById('rawMeta').innerHTML =
+      `추출방식: <strong>${esc(doc.method || 'unknown')}</strong> · 페이지: <strong>${esc(doc.scannedPages || 1)} / ${esc(doc.pageCount || 1)}</strong> · ` +
+      `파일명 인식 날짜: <strong>${esc(fn.date || '-')}</strong> · 차수힌트: <strong>${fn.phaseHint ?? '-'}</strong> · 변경힌트: <strong>${fn.changeRevHint ?? (fn.isChangeHint ? '변경' : '-')}</strong>`;
+    document.getElementById('rawPre').textContent = doc.rawText || '(저장된 원문 텍스트가 없습니다.)';
+    document.getElementById('rawModal').classList.add('open');
+  };
+
+  window.openMergeModal = function(groupId) {
+    const cur = state.groups.find(g => g.id === groupId);
+    if (!cur) return;
+    const others = state.groups.filter(g => g.id !== groupId);
+    if (others.length === 0) return;
+    document.getElementById('mergeModalTitle').textContent = '다른 사업과 병합';
+    document.getElementById('mergeModalDesc').textContent = `"${cur.title}"의 모든 문서(${cur.docCount}건)를 선택한 사업으로 합칩니다.`;
+    document.getElementById('mergeMode').value = 'merge';
+    document.getElementById('mergeSourceId').value = groupId;
+    document.getElementById('mergeTargetSelect').innerHTML = others.map(o => `<option value="${esc(o.id)}">${esc(o.title)} (${o.docCount}건)</option>`).join('');
+    document.getElementById('mergeModal').classList.add('open');
+  };
+
+  window.openMoveModal = function(docId) {
+    const doc = state.docs.find(d => d.id === docId);
+    if (!doc) return;
+    const others = state.groups.filter(g => !g.phases.some(p => p.steps.some(s => s.doc.id === docId)));
+    document.getElementById('mergeModalTitle').textContent = '다른 사업으로 문서 이동';
+    document.getElementById('mergeModalDesc').textContent = `"${doc.fileName}" 문서를 이동할 사업을 선택하세요.`;
+    document.getElementById('mergeMode').value = 'move';
+    document.getElementById('mergeSourceId').value = docId;
+    document.getElementById('mergeTargetSelect').innerHTML =
+      `<option value="__NEW__">+ 새 별도 사업으로 분리</option>` +
+      others.map(o => `<option value="${esc(o.id)}">${esc(o.title)} (${o.docCount}건)</option>`).join('');
+    document.getElementById('mergeModal').classList.add('open');
+  };
+
+  window.confirmMergeOrMove = function() {
+    const mode = document.getElementById('mergeMode').value;
+    const srcId = document.getElementById('mergeSourceId').value;
+    const targetId = document.getElementById('mergeTargetSelect').value;
+    if (!targetId) return;
+
+    if (mode === 'merge') {
+      const srcG = state.groups.find(g => g.id === srcId);
+      const tgtG = state.groups.find(g => g.id === targetId);
+      if (!srcG || !tgtG) return;
+      const unifiedId = tgtG.id.startsWith('manual_') ? tgtG.id : ('manual_' + tgtG.id);
+      if (!state.groupTitles[unifiedId]) state.groupTitles[unifiedId] = tgtG.title;
+      // Preserve advance payments when merging
+      Object.keys(state.advancePayments).forEach(k => {
+        if (k.startsWith(tgtG.id + '::')) {
+          const yrPart = k.slice((tgtG.id + '::').length);
+          const newKey = `${unifiedId}::${yrPart}`;
+          if (!state.advancePayments[newKey]) state.advancePayments[newKey] = state.advancePayments[k];
+        } else if (k.startsWith(srcG.id + '::')) {
+          const yrPart = k.slice((srcG.id + '::').length);
+          const newKey = `${unifiedId}::${yrPart}`;
+          if (!state.advancePayments[newKey]) state.advancePayments[newKey] = state.advancePayments[k];
+        }
+      });
+      srcG.phases.flatMap(p => p.steps).forEach(s => { s.doc.manualGroupId = unifiedId; });
+      tgtG.phases.flatMap(p => p.steps).forEach(s => { s.doc.manualGroupId = unifiedId; });
+      if (!state.consortiums[unifiedId]) {
+        if (state.consortiums[tgtG.id]) state.consortiums[unifiedId] = state.consortiums[tgtG.id];
+        else if (state.consortiums[srcG.id]) state.consortiums[unifiedId] = state.consortiums[srcG.id];
+      }
+      state.selectedGroupId = unifiedId;
+      showToast('두 사업을 하나로 병합했습니다.');
+    } else {
+      const doc = state.docs.find(d => d.id === srcId);
+      if (!doc) return;
+      if (targetId === '__NEW__') {
+        const nid = 'manual_' + uid();
+        doc.manualGroupId = nid;
+        state.selectedGroupId = nid;
+        showToast('문서를 새 별도 사업으로 분리했습니다.');
+      } else {
+        const tgtG = state.groups.find(g => g.id === targetId);
+        if (!tgtG) return;
+        const unifiedId = tgtG.id.startsWith('manual_') ? tgtG.id : ('manual_' + tgtG.id);
+        if (!state.groupTitles[unifiedId]) state.groupTitles[unifiedId] = tgtG.title;
+        tgtG.phases.flatMap(p => p.steps).forEach(s => { s.doc.manualGroupId = unifiedId; });
+        doc.manualGroupId = unifiedId;
+        state.selectedGroupId = unifiedId;
+        showToast('문서를 선택한 사업으로 이동했습니다.');
+      }
+    }
+    state.selectedPhase = 'all';
+    closeModal('mergeModal');
+    saveState();
+    renderAll();
+  };
+
+  /* -------------------- Consortium (공동도급/협정) Modal -------------------- */
+  let _consDraftMembers = [];
+
+  window.openConsortiumModal = function(groupId) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g) return;
+    const cons = g.consortium || { enabled: false, mode: '공동이행방식', members: [] };
+    document.getElementById('consGroupId').value = g.id;
+    document.getElementById('consModalDesc').textContent = g.title;
+    document.getElementById('consEnabled').checked = !!cons.enabled;
+    document.getElementById('consMode').value = cons.mode || '공동이행방식';
+
+    _consDraftMembers = cons.members.map(m => ({
+      id: m.id || uid(),
+      role: m.role === '도급사' ? '도급사' : '대표사',
+      name: m.name || '',
+      share: m.share !== null && m.share !== undefined ? m.share : '',
+      customCyAmt: m.customCyAmt !== null && m.customCyAmt !== undefined ? m.customCyAmt : ''
+    }));
+    if (_consDraftMembers.length === 0) {
+      _consDraftMembers.push({ id: uid(), role: '대표사', name: g.contractor || '', share: 60, customCyAmt: '' });
+      _consDraftMembers.push({ id: uid(), role: '도급사', name: '', share: 40, customCyAmt: '' });
+      document.getElementById('consEnabled').checked = true;
+    }
+
+    renderConsortiumRows();
+    toggleConsortiumFields();
+    document.getElementById('consortiumModal').classList.add('open');
+  };
+
+  window.toggleConsortiumFields = function() {
+    const on = document.getElementById('consEnabled').checked;
+    document.getElementById('consMembersWrap').style.opacity = on ? '1' : '0.45';
+    document.getElementById('consMembersWrap').style.pointerEvents = on ? 'auto' : 'none';
+  };
+
+  window.renderConsortiumRows = function() {
+    const listEl = document.getElementById('consMembersList');
+    if (_consDraftMembers.length === 0) {
+      listEl.innerHTML = `<div style="padding:14px; text-align:center; color:#94a3b8; font-size:12px;">위 버튼으로 대표사·도급사를 추가해 주세요.</div>`;
+    } else {
+      listEl.innerHTML = _consDraftMembers.map((m, idx) => `
+        <div class="cons-member-row">
+          <select onchange="updateConsMemberField(${idx}, 'role', this.value)">
+            <option value="대표사" ${m.role === '대표사' ? 'selected' : ''}>대표사</option>
+            <option value="도급사" ${m.role === '도급사' ? 'selected' : ''}>도급사</option>
+          </select>
+          <input type="text" placeholder="법인명 (예: (주)엔브이)" value="${esc(m.name)}" oninput="updateConsMemberField(${idx}, 'name', this.value)">
+          <input type="number" step="0.01" min="0" max="100" class="num" placeholder="지분 %" value="${esc(m.share)}" oninput="updateConsMemberField(${idx}, 'share', this.value)">
+          <input type="text" class="num" placeholder="자동계산 (선택)" value="${m.customCyAmt ? Number(m.customCyAmt).toLocaleString('ko-KR') : ''}" oninput="updateConsMemberField(${idx}, 'customCyAmt', this.value)">
+          <button type="button" class="btn btn-xs btn-danger-ghost" title="삭제" onclick="removeConsortiumRow(${idx})">✕</button>
+        </div>
+      `).join('');
+    }
+    updateConsShareSummary();
+  };
+
+  window.addConsortiumRow = function(role) {
+    _consDraftMembers.push({ id: uid(), role: role === '대표사' ? '대표사' : '도급사', name: '', share: '', customCyAmt: '' });
+    renderConsortiumRows();
+  };
+
+  window.removeConsortiumRow = function(idx) {
+    _consDraftMembers.splice(idx, 1);
+    renderConsortiumRows();
+  };
+
+  window.updateConsMemberField = function(idx, field, val) {
+    if (!_consDraftMembers[idx]) return;
+    if (field === 'customCyAmt') {
+      const p = parseMoney(val);
+      _consDraftMembers[idx].customCyAmt = (p !== null && p >= 0) ? p : '';
+    } else if (field === 'share') {
+      _consDraftMembers[idx].share = val === '' ? '' : parseFloat(val);
+    } else {
+      _consDraftMembers[idx][field] = val;
+    }
+    updateConsShareSummary();
+  };
+
+  function updateConsShareSummary() {
+    const sum = _consDraftMembers.reduce((a, m) => a + (isNaN(Number(m.share)) ? 0 : Number(m.share)), 0);
+    const rounded = Math.round(sum * 100) / 100;
+    const el = document.getElementById('consShareSummary');
+    el.textContent = `지분 합계 ${rounded}%`;
+    el.className = `badge num ${Math.abs(rounded - 100) <= 0.01 ? 'badge-down' : 'badge-warn'}`;
+  }
+
+  window.saveConsortium = function() {
+    const gid = document.getElementById('consGroupId').value;
+    if (!gid) return;
+    const enabled = document.getElementById('consEnabled').checked;
+    const mode = document.getElementById('consMode').value;
+    const members = _consDraftMembers
+      .map(m => ({
+        id: m.id || uid(),
+        role: m.role === '대표사' ? '대표사' : '도급사',
+        name: (m.name || '').trim(),
+        share: (m.share === '' || isNaN(Number(m.share))) ? null : Number(m.share),
+        customCyAmt: (m.customCyAmt === '' || m.customCyAmt === null) ? null : parseMoney(m.customCyAmt)
+      }))
+      .filter(m => m.name.length > 0);
+
+    state.consortiums[gid] = { enabled: enabled && members.length > 0, mode, members };
+    closeModal('consortiumModal');
+    saveState();
+    renderAll();
+    showToast(enabled && members.length > 0 ? `협정(공동도급) ${members.length}개사 구성을 저장했습니다.` : '단독계약으로 설정했습니다.');
+  };
+
+  window.toggleMemberReturned = function(groupId, memberName) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g || !g.adv) return;
+    const key = g.adv.key;
+    const entry = normalizePaymentEntry(state.advancePayments[key]);
+    const nextMap = { ...(entry.memberReturned || {}) };
+    const nextVal = !nextMap[memberName];
+    if (nextVal) nextMap[memberName] = true;
+    else delete nextMap[memberName];
+    state.advancePayments[key] = {
+      items: entry.items,
+      returned: entry.returned,
+      memberReturned: nextMap,
+      updatedAt: new Date().toISOString().slice(0, 10)
+    };
+    saveState();
+    renderAll();
+    showToast(nextVal ? `[${memberName}] 초과분 반환 완료(청구잔액 0원) 처리했습니다.` : `[${memberName}] 반환 처리를 취소했습니다.`);
+  };
+
+  /* -------------------- Advance & Progress Payment Modal -------------------- */
+  let _advDraftItems = [];
+  let _advConsortiumMembers = [];
+
+  window.openAdvanceModal = function(groupId, focusCompany) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g || !g.cy || !g.cy.matched || g.cy.latestAmt === null) {
+      showToast('선택한 연도에 해당하는 금차 계약금액이 없습니다.');
+      return;
+    }
+    const key = getAdvanceKey(g);
+    const entry = normalizePaymentEntry(state.advancePayments[key]);
+    const yrText = state.selectedYear === 'latest' ? '최신 차수' : `${state.selectedYear}년`;
+    const focus = focusCompany ? String(focusCompany).trim() : '';
+    _advConsortiumMembers = (g.consortium && g.consortium.enabled) ? g.consortium.members : [];
+
+    document.getElementById('advGroupId').value = g.id;
+    document.getElementById('advKey').value = key;
+    document.getElementById('advCyAmt').value = String(g.cy.latestAmt);
+    document.getElementById('advFocusCompany').value = focus;
+    document.getElementById('advModalTitle').textContent = `${yrText} 선금·기성금 청구 내역 관리`;
+    document.getElementById('advModalDesc').textContent = focus
+      ? `${g.title} (${g.cy.phaseLabels.join(', ')}) — 포커스 법인: ${focus}`
+      : `${g.title} (${g.cy.phaseLabels.join(', ')})`;
+
+    const hasComp = _advConsortiumMembers.length > 0;
+    const gridHead = document.getElementById('advGridHead');
+    gridHead.className = hasComp ? 'adv-grid-head with-company' : 'adv-grid-head';
+    gridHead.innerHTML = hasComp
+      ? `<span>법인</span><span>구분</span><span>신청일</span><span>금액 (원)</span><span>메모</span><span></span>`
+      : `<span>구분</span><span>신청일</span><span>금액 (원)</span><span>메모 (회차, 보증서, 특이사항)</span><span></span>`;
+
+    _advDraftItems = entry.items.map(it => ({
+      id: it.id || uid(),
+      company: it.company || '',
+      type: it.type === '기성금' ? '기성금' : '선금',
+      date: it.date || '',
+      amount: it.amount || 0,
+      memo: it.memo || ''
+    }));
+    if (_advDraftItems.length === 0) {
+      _advDraftItems.push({ id: uid(), company: focus, type: '선금', date: '', amount: 0, memo: '' });
+    }
+
+    const rTarget = entry.returned ? 'true' : 'false';
+    const radioEl = document.querySelector(`input[name="advReturnRadio"][value="${rTarget}"]`);
+    if (radioEl) radioEl.checked = true;
+
+    renderAdvanceModalRows();
+    updateAdvancePreview();
+    document.getElementById('advanceModal').classList.add('open');
+  };
+
+  window.renderAdvanceModalRows = function() {
+    const listEl = document.getElementById('advItemsList');
+    const hasComp = _advConsortiumMembers.length > 0;
+    if (_advDraftItems.length === 0) {
+      listEl.innerHTML = `<div style="padding:18px; text-align:center; color:#94a3b8; font-size:12px; border:1px dashed var(--border-strong); border-radius:8px;">아직 입력된 선금·기성금 내역이 없습니다. 위 버튼으로 추가해 주세요.</div>`;
+      return;
+    }
+    listEl.innerHTML = _advDraftItems.map((it, idx) => {
+      const compSelect = hasComp ? `
+        <select onchange="updateAdvanceRowField(${idx}, 'company', this.value)">
+          <option value="" ${!it.company ? 'selected' : ''}>미지정</option>
+          ${_advConsortiumMembers.map(m => `<option value="${esc(m.name)}" ${it.company === m.name ? 'selected' : ''}>${esc(m.name)} (${esc(m.role)})</option>`).join('')}
+        </select>
+      ` : '';
+      return `
+        <div class="adv-item-row ${hasComp ? 'with-company' : ''}">
+          ${compSelect}
+          <select onchange="updateAdvanceRowField(${idx}, 'type', this.value)">
+            <option value="선금" ${it.type === '선금' ? 'selected' : ''}>선금</option>
+            <option value="기성금" ${it.type === '기성금' ? 'selected' : ''}>기성금</option>
+          </select>
+          <input type="date" value="${esc(it.date || '')}" onchange="updateAdvanceRowField(${idx}, 'date', this.value)">
+          <input type="text" class="num" placeholder="금액 (원)" value="${it.amount > 0 ? Number(it.amount).toLocaleString('ko-KR') : ''}" oninput="updateAdvanceRowField(${idx}, 'amount', this.value)">
+          <input type="text" class="adv-col-memo" placeholder="메모 (회차, 보증서, 특이사항)" value="${esc(it.memo || '')}" oninput="updateAdvanceRowField(${idx}, 'memo', this.value)">
+          <button type="button" class="btn btn-xs btn-danger-ghost" title="삭제" onclick="removeAdvanceRow(${idx})">✕</button>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.addAdvanceRow = function(type, pct) {
+    const focus = document.getElementById('advFocusCompany').value || '';
+    const cyAmtAll = parseMoney(document.getElementById('advCyAmt').value) || 0;
+    let baseAmt = cyAmtAll;
+    if (focus && _advConsortiumMembers.length > 0) {
+      const m = _advConsortiumMembers.find(x => x.name === focus);
+      if (m && m.cyAmt !== null) baseAmt = m.cyAmt;
+    }
+    const calcAmt = pct > 0 ? Math.floor((baseAmt * pct) / 100) : 0;
+    const rowType = type === '기성금' ? '기성금' : '선금';
+    const rowMemo = pct > 0 ? `${pct}% ${rowType} 신청` : '';
+
+    if (pct > 0 && _advDraftItems.length === 1 && !_advDraftItems[0].amount && !_advDraftItems[0].memo) {
+      _advDraftItems[0].company = focus || _advDraftItems[0].company;
+      _advDraftItems[0].type = rowType;
+      _advDraftItems[0].amount = calcAmt;
+      _advDraftItems[0].memo = rowMemo;
+    } else {
+      _advDraftItems.push({ id: uid(), company: focus, type: rowType, date: '', amount: calcAmt, memo: rowMemo });
+    }
+    renderAdvanceModalRows();
+    updateAdvancePreview();
+  };
+
+  window.removeAdvanceRow = function(idx) {
+    _advDraftItems.splice(idx, 1);
+    renderAdvanceModalRows();
+    updateAdvancePreview();
+  };
+
+  window.updateAdvanceRowField = function(idx, field, val) {
+    if (!_advDraftItems[idx]) return;
+    if (field === 'amount') {
+      const p = parseMoney(val);
+      _advDraftItems[idx].amount = (p !== null && p > 0) ? p : 0;
+    } else {
+      _advDraftItems[idx][field] = val;
+    }
+    updateAdvancePreview();
+  };
+
+  window.updateAdvancePreview = function() {
+    const cyAmt = parseMoney(document.getElementById('advCyAmt').value) || 0;
+    let advSum = 0, progSum = 0;
+    for (const it of _advDraftItems) {
+      if (it.type === '기성금') progSum += (it.amount || 0);
+      else advSum += (it.amount || 0);
+    }
+    const totalClaimed = advSum + progSum;
+    const rawRemain = cyAmt - totalClaimed;
+    const isOver = rawRemain < 0;
+    const ratio = cyAmt > 0 ? ((totalClaimed / cyAmt) * 100).toFixed(1) + '%' : '0%';
+    document.getElementById('advPreviewContract').textContent = fmtWon(cyAmt);
+    document.getElementById('advPreviewAdvance').textContent = `${fmtWon(totalClaimed)} (${ratio})`;
+    document.getElementById('advPreviewSub').textContent = `선금 ${fmtShortWon(advSum).replace(/^\+/, '')} · 기성 ${fmtShortWon(progSum).replace(/^\+/, '')}`;
+
+    const mpEl = document.getElementById('advMemberPreview');
+    if (_advConsortiumMembers.length > 0) {
+      mpEl.style.display = 'flex';
+      mpEl.innerHTML = _advConsortiumMembers.map(m => {
+        const mSum = _advDraftItems.filter(it => it.company === m.name).reduce((a, it) => a + (it.amount || 0), 0);
+        const mRem = m.cyAmt !== null ? (m.cyAmt - mSum) : null;
+        return `<span class="adv-member-chip num"><strong>${esc(m.name)}</strong>: 금차 ${fmtShortWon(m.cyAmt).replace(/^\+/, '')} / 청구 ${fmtShortWon(mSum).replace(/^\+/, '')} / 잔액 <strong style="color:${mRem !== null && mRem < 0 ? 'var(--up)' : '#065f46'};">${mRem !== null ? fmtShortWon(mRem).replace(/^\+/, '') : '-'}</strong></span>`;
+      }).join('');
+    } else {
+      mpEl.style.display = 'none';
+    }
+
+    const retBox = document.getElementById('advReturnBox');
+    const retMsg = document.getElementById('advReturnMsg');
+    if (isOver) {
+      retBox.classList.add('show');
+      retMsg.textContent = `⚠️ 선금·기성 합계가 금차 계약금액을 ${fmtWon(Math.abs(rawRemain))} 초과했습니다. 초과분 반환 여부를 선택해 주세요.`;
+    } else {
+      retBox.classList.remove('show');
+    }
+
+    const checkedRadio = document.querySelector('input[name="advReturnRadio"]:checked');
+    const isReturned = isOver && checkedRadio && checkedRadio.value === 'true';
+    const remEl = document.getElementById('advPreviewRemain');
+    if (isReturned) {
+      remEl.textContent = '0원 (반환완료)';
+      remEl.style.color = '#065f46';
+    } else if (isOver) {
+      remEl.textContent = `${fmtWon(rawRemain)} (미반환)`;
+      remEl.style.color = 'var(--up)';
+    } else {
+      remEl.textContent = fmtWon(rawRemain);
+      remEl.style.color = '#065f46';
+    }
+  };
+
+  window.saveAdvancePayment = function() {
+    const key = document.getElementById('advKey').value;
+    if (!key) return;
+    const prevEntry = normalizePaymentEntry(state.advancePayments[key]);
+    const cyAmt = parseMoney(document.getElementById('advCyAmt').value) || 0;
+    const validItems = _advDraftItems
+      .map(it => ({
+        id: it.id || uid(),
+        company: (it.company || '').trim(),
+        type: it.type === '기성금' ? '기성금' : '선금',
+        date: it.date || '',
+        amount: Math.max(0, it.amount || 0),
+        memo: (it.memo || '').trim()
+      }))
+      .filter(it => it.amount > 0 || it.memo.length > 0);
+
+    const totalClaimed = validItems.reduce((a, it) => a + it.amount, 0);
+    const checkedRadio = document.querySelector('input[name="advReturnRadio"]:checked');
+    const returned = (totalClaimed > cyAmt) && !!(checkedRadio && checkedRadio.value === 'true');
+
+    if (validItems.length === 0) {
+      delete state.advancePayments[key];
+    } else {
+      state.advancePayments[key] = {
+        items: validItems,
+        returned,
+        memberReturned: prevEntry.memberReturned || {},
+        updatedAt: new Date().toISOString().slice(0, 10)
+      };
+    }
+    closeModal('advanceModal');
+    saveState();
+    renderAll();
+    showToast(returned ? '초과분 반환 완료(청구잔액 0원)로 저장했습니다.' : `선금·기성금 내역 ${validItems.length}건을 저장했습니다.`);
+  };
+
+  window.toggleAdvanceReturned = function(groupId) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g || !g.adv || !g.adv.isOver) return;
+    const key = g.adv.key;
+    const entry = normalizePaymentEntry(state.advancePayments[key]);
+    const nextReturned = !g.adv.isReturned;
+    state.advancePayments[key] = {
+      items: entry.items,
+      returned: nextReturned,
+      memberReturned: entry.memberReturned || {},
+      updatedAt: new Date().toISOString().slice(0, 10)
+    };
+    saveState();
+    renderAll();
+    showToast(nextReturned ? '초과분 반환 완료로 처리하여 청구잔액을 0원으로 반영했습니다.' : '반환 처리를 취소했습니다.');
+  };
+
+  /* -------------------- PDF Upload Batch Queue -------------------- */
+  async function handleFiles(fileList) {
+    const all = Array.from(fileList || []);
+    const pdfs = all.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+    if (pdfs.length === 0) {
+      showToast('PDF 파일만 업로드할 수 있습니다.');
+      return;
+    }
+
+    const progWrap = document.getElementById('progressWrap');
+    const progLabel = document.getElementById('progressLabel');
+    const progCount = document.getElementById('progressCount');
+    const progFill = document.getElementById('progressFill');
+    const errBox = document.getElementById('queueErrors');
+
+    progWrap.classList.add('active');
+    errBox.style.display = 'none';
+    errBox.innerHTML = '';
+
+    let done = 0;
+    let added = 0;
+    let skipped = 0;
+    const errors = [];
+
+    for (const file of pdfs) {
+      progLabel.textContent = `분석 중: ${file.name}`;
+      progCount.textContent = `${done} / ${pdfs.length}`;
+      progFill.style.width = `${Math.round((done / pdfs.length) * 100)}%`;
+
+      // Skip exact duplicates (name + size)
+      if (state.docs.some(d => d.fileName === file.name && d.fileSize === file.size && file.size > 0)) {
+        skipped++;
+        done++;
+        continue;
+      }
+
+      try {
+        const buf = await file.arrayBuffer();
+        const res = await fetch('/api/parse-pdf', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/pdf',
+            'X-File-Name': encodeURIComponent(file.name)
+          },
+          body: buf
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          errors.push(`${file.name}: ${json.error || '분석 실패'}`);
+        } else {
+          state.docs.push({
+            id: uid(),
+            fileName: file.name,
+            fileSize: file.size,
+            method: json.method || 'native',
+            pageCount: json.pageCount || 1,
+            scannedPages: json.scannedPages || 1,
+            data: json.data || {},
+            filenameInfo: json.filenameInfo || {},
+            warnings: toArr(json.warnings),
+            rawText: json.rawText || '',
+            manualGroupId: null
+          });
+          added++;
+        }
+      } catch (err) {
+        errors.push(`${file.name}: 서버 연결 오류 (${err.message})`);
+      }
+      done++;
+    }
+
+    progLabel.textContent = `완료: ${added}건 추가${skipped ? `, ${skipped}건 중복 제외` : ''}${errors.length ? `, ${errors.length}건 오류` : ''}`;
+    progCount.textContent = `${done} / ${pdfs.length}`;
+    progFill.style.width = '100%';
+
+    if (errors.length > 0) {
+      errBox.style.display = 'block';
+      errBox.innerHTML = errors.map(e => `• ${esc(e)}`).join('<br>');
+    } else {
+      setTimeout(() => progWrap.classList.remove('active'), 2200);
+    }
+
+    saveState();
+    renderAll();
+    showToast(`${added}건의 전자계약서를 정리했습니다.`);
+  }
+
+  /* -------------------- Exports & Sample Data -------------------- */
+  function csvCell(v) {
+    const s = (v === null || v === undefined) ? '' : String(v);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function exportCsv() {
+    if (state.groups.length === 0) {
+      showToast('내보낼 데이터가 없습니다.');
+      return;
+    }
+    const headers = [
+      '사업명', '발주처', '계약상대자', '장기계속여부', '차수', '구분',
+      '기준일', '계약번호', '총괄계약금액', '금차계약금액', '직전대비_금액증감',
+      '착수일', '완료일', '직전대비_완료일변화(일)', '총괄완료일',
+      '계약보증금', '공동도급_구성', '금차년도_선금합계', '금차년도_기성합계', '금차년도_선금기성합계', '선금_반환여부', '금차년도_청구잔액', '선금기성_상세내역',
+      '주요변경사항', '변경사유', '원본파일명'
+    ];
+    const lines = [headers.map(csvCell).join(',')];
+    for (const g of state.groups) {
+      for (const p of g.phases) {
+        for (const s of p.steps) {
+          const d = s.data;
+          lines.push([
+            g.title,
+            d['발주처'] || g.client,
+            d['계약상대자'] || g.contractor,
+            g.isLongTerm ? '장기계속' : '단년도',
+            p.label,
+            s.stepLabel,
+            s.effDate,
+            d['계약번호'] || '',
+            parseMoney(d['총괄계약금액']) ?? '',
+            curAmtOf(d) ?? '',
+            (s.diff && s.diff.amountDelta !== null) ? s.diff.amountDelta : '',
+            d['착수일'] || '',
+            d['완료일'] || '',
+            (s.diff && s.diff.endDaysDelta !== null) ? s.diff.endDaysDelta : '',
+            d['총괄완료일'] || '',
+            parseMoney(d['계약보증금']) ?? '',
+            (g.consortium && g.consortium.enabled) ? g.consortium.summaryText : '단독계약',
+            (g.adv && g.adv.advanceSum > 0) ? g.adv.advanceSum : '',
+            (g.adv && g.adv.progressSum > 0) ? g.adv.progressSum : '',
+            (g.adv && g.adv.totalClaimed > 0) ? g.adv.totalClaimed : '',
+            (g.adv && g.adv.isReturned) ? '반환완료' : ((g.adv && g.adv.isOver) ? '미반환(초과)' : ''),
+            (g.adv && g.adv.remaining !== null) ? g.adv.remaining : '',
+            (g.adv && g.adv.tooltipText) ? g.adv.tooltipText.replace(/\n/g, ' | ') : '',
+            s.diff ? s.diff.pills.map(x => x.text).join(' / ') : '',
+            d['변경사유'] || '',
+            s.doc.fileName || ''
+          ].map(csvCell).join(','));
+        }
+      }
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `변경계약_흐름정리_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('엑셀용 CSV 파일을 저장했습니다.');
+  }
+
+  function exportJson() {
+    if (state.docs.length === 0) {
+      showToast('저장할 데이터가 없습니다.');
+      return;
+    }
+    const payload = { version: 3, exportedAt: new Date().toISOString(), docs: state.docs, groupTitles: state.groupTitles, advancePayments: state.advancePayments, consortiums: state.consortiums };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `변경계약_흐름데이터_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('JSON 백업 파일을 저장했습니다.');
+  }
+
+  async function importJson(file) {
+    try {
+      const txt = await file.text();
+      const parsed = JSON.parse(txt);
+      if (!parsed || !Array.isArray(parsed.docs)) {
+        showToast('올바른 JSON 백업 파일이 아닙니다.');
+        return;
+      }
+      state.docs = parsed.docs;
+      state.groupTitles = parsed.groupTitles || {};
+      state.advancePayments = parsed.advancePayments || {};
+      state.consortiums = parsed.consortiums || {};
+      state.selectedGroupId = null;
+      state.selectedPhase = 'all';
+      saveState();
+      renderAll();
+      showToast(`${state.docs.length}건의 데이터를 복원했습니다.`);
+    } catch (e) {
+      showToast('JSON 파일을 읽는 중 오류가 발생했습니다.');
+    }
+  }
+
+  window.loadSampleData = function() {
+    // Deliberately shuffled order to demonstrate automatic grouping & sorting!
+    state.docs = [
+      {
+        id: 'smp_1',
+        fileName: '2026.09.18_한강수변 생태축 복원 기본계획 수립 용역(2차)(1차변경).pdf',
+        fileSize: 102, method: 'native', pageCount: 3, scannedPages: 3, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2026-09-18', phaseHint: 2, changeRevHint: 1, isChangeHint: true },
+        rawText: '[샘플] 장기계속 2차 1차 변경계약서\n계약번호: 20260112002-01\n금차계약금액: 175,000,000원\n변경사유: 환경영향 검토 추가 과업 반영',
+        data: {
+          '용역명': '한강수변 생태축 복원 기본계획 수립 용역(2차)',
+          '정규화_사업명': normalizeProjectKey('한강수변 생태축 복원 기본계획 수립 용역(2차)'),
+          '발주처': '서울특별시 한강사업본부',
+          '계약상대자': '(주)엔브이엔지니어링',
+          '계약번호': '20260112002-01',
+          '계약번호_기본': '20260112002',
+          '계약번호_변경순번': 1,
+          '계약구분': '변경계약',
+          '장기계속여부': true,
+          '장기계속차수': 2,
+          '변경차수': 1,
+          '변경계약일': '2026-09-18',
+          '기준일': '2026-09-18',
+          '기준일_출처': '변경계약일',
+          '착수일': '2026-02-03',
+          '완료일': '2026-11-30',
+          '총괄완료일': '2027-06-30',
+          '총괄계약금액': 415000000,
+          '금차계약금액': 175000000,
+          '계약금액': 175000000,
+          '계약보증금': 17500000,
+          '변경사유': '생태계 정밀조사 구간 확대 및 주민공청회 추가 반영'
+        }
+      },
+      {
+        id: 'smp_2',
+        fileName: '20260820_남부순환 스마트교차로 실시설계 용역_변경계약서.pdf',
+        fileSize: 201, method: 'native', pageCount: 2, scannedPages: 2, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2026-08-20', phaseHint: null, changeRevHint: 1, isChangeHint: true },
+        rawText: '[샘플] 단년도 1차 변경계약서\n계약번호: 20260408811-01\n변경사유: 경찰청 교통안전시설 심의 보완',
+        data: {
+          '용역명': '남부순환 스마트교차로 실시설계 용역',
+          '정규화_사업명': normalizeProjectKey('남부순환 스마트교차로 실시설계 용역'),
+          '발주처': '경기도 교통건설국',
+          '계약상대자': '(주)온그라운드',
+          '계약번호': '20260408811-01',
+          '계약번호_기본': '20260408811',
+          '계약번호_변경순번': 1,
+          '계약구분': '변경계약',
+          '장기계속여부': false,
+          '변경차수': 1,
+          '변경계약일': '2026-08-20',
+          '기준일': '2026-08-20',
+          '기준일_출처': '변경계약일',
+          '착수일': '2026-04-15',
+          '완료일': '2026-11-15',
+          '금차계약금액': 94500000,
+          '계약금액': 94500000,
+          '계약보증금': 9450000,
+          '변경사유': '경찰청 교통안전시설 심의 결과에 따른 신호제어 설계 보완(기간 +46일)'
+        }
+      },
+      {
+        id: 'smp_3',
+        fileName: '20250310_한강수변 생태축 복원 기본계획 수립 용역(1차).pdf',
+        fileSize: 100, method: 'native', pageCount: 3, scannedPages: 3, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2025-03-10', phaseHint: 1, changeRevHint: 0, isChangeHint: false },
+        rawText: '[샘플] 장기계속 1차 최초계약서\n계약번호: 20250112001-00',
+        data: {
+          '용역명': '한강수변 생태축 복원 기본계획 수립 용역(1차)',
+          '정규화_사업명': normalizeProjectKey('한강수변 생태축 복원 기본계획 수립 용역(1차)'),
+          '발주처': '서울특별시 한강사업본부',
+          '계약상대자': '(주)엔브이엔지니어링',
+          '계약번호': '20250112001-00',
+          '계약번호_기본': '20250112001',
+          '계약번호_변경순번': 0,
+          '계약구분': '최초계약',
+          '장기계속여부': true,
+          '장기계속차수': 1,
+          '변경차수': 0,
+          '계약일': '2025-03-10',
+          '기준일': '2025-03-10',
+          '기준일_출처': '계약일',
+          '착수일': '2025-03-15',
+          '완료일': '2025-12-20',
+          '총괄완료일': '2027-03-31',
+          '총괄계약금액': 380000000,
+          '금차계약금액': 150000000,
+          '계약금액': 150000000,
+          '계약보증금': 15000000
+        }
+      },
+      {
+        id: 'smp_4',
+        fileName: '20261205_한강수변 생태축 복원 기본계획 수립 용역(2차)(2차변경).pdf',
+        fileSize: 104, method: 'ocr', pageCount: 3, scannedPages: 3,
+        warnings: ['이미지 PDF로 인식되어 Windows OCR을 사용했습니다. 금액·날짜를 한 번 확인해 주세요.'],
+        manualGroupId: null,
+        filenameInfo: { date: '2026-12-05', phaseHint: 2, changeRevHint: 2, isChangeHint: true },
+        rawText: '[샘플 OCR] 장기계속 2차 2차 변경계약서\n변경사유: 연말 예산 조정 및 동절기 현장조사 순연',
+        data: {
+          '용역명': '한강수변 생태축 복원 기본계획 수립 용역(2차)',
+          '정규화_사업명': normalizeProjectKey('한강수변 생태축 복원 기본계획 수립 용역(2차)'),
+          '발주처': '서울특별시 한강사업본부',
+          '계약상대자': '(주)엔브이엔지니어링',
+          '계약번호': '20260112002-02',
+          '계약번호_기본': '20260112002',
+          '계약번호_변경순번': 2,
+          '계약구분': '변경계약',
+          '장기계속여부': true,
+          '장기계속차수': 2,
+          '변경차수': 2,
+          '변경계약일': '2026-12-05',
+          '기준일': '2026-12-05',
+          '기준일_출처': '변경계약일',
+          '착수일': '2026-02-03',
+          '완료일': '2027-01-30',
+          '총괄완료일': '2027-06-30',
+          '총괄계약금액': 415000000,
+          '금차계약금액': 168000000,
+          '계약금액': 168000000,
+          '계약보증금': 16800000,
+          '변경사유': '동절기 식생조사 불가에 따른 금차 기간 연장 및 직접경비 정산 감액'
+        }
+      },
+      {
+        id: 'smp_5',
+        fileName: '20260410_남부순환 스마트교차로 실시설계 용역.pdf',
+        fileSize: 200, method: 'native', pageCount: 2, scannedPages: 2, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2026-04-10', phaseHint: null, changeRevHint: 0, isChangeHint: false },
+        rawText: '[샘플] 단년도 최초계약서\n계약번호: 20260408811-00',
+        data: {
+          '용역명': '남부순환 스마트교차로 실시설계 용역',
+          '정규화_사업명': normalizeProjectKey('남부순환 스마트교차로 실시설계 용역'),
+          '발주처': '경기도 교통건설국',
+          '계약상대자': '(주)온그라운드',
+          '계약번호': '20260408811-00',
+          '계약번호_기본': '20260408811',
+          '계약번호_변경순번': 0,
+          '계약구분': '최초계약',
+          '장기계속여부': false,
+          '변경차수': 0,
+          '계약일': '2026-04-10',
+          '기준일': '2026-04-10',
+          '기준일_출처': '계약일',
+          '착수일': '2026-04-15',
+          '완료일': '2026-09-30',
+          '금차계약금액': 82000000,
+          '계약금액': 82000000,
+          '계약보증금': 8200000
+        }
+      },
+      {
+        id: 'smp_6',
+        fileName: '20260128_한강수변 생태축 복원 기본계획 수립 용역(2차).pdf',
+        fileSize: 101, method: 'native', pageCount: 3, scannedPages: 3, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2026-01-28', phaseHint: 2, changeRevHint: 0, isChangeHint: false },
+        rawText: '[샘플] 장기계속 2차 최초계약서\n계약번호: 20260112002-00',
+        data: {
+          '용역명': '한강수변 생태축 복원 기본계획 수립 용역(2차)',
+          '정규화_사업명': normalizeProjectKey('한강수변 생태축 복원 기본계획 수립 용역(2차)'),
+          '발주처': '서울특별시 한강사업본부',
+          '계약상대자': '(주)엔브이엔지니어링',
+          '계약번호': '20260112002-00',
+          '계약번호_기본': '20260112002',
+          '계약번호_변경순번': 0,
+          '계약구분': '최초계약',
+          '장기계속여부': true,
+          '장기계속차수': 2,
+          '변경차수': 0,
+          '계약일': '2026-01-28',
+          '기준일': '2026-01-28',
+          '기준일_출처': '계약일',
+          '착수일': '2026-02-03',
+          '완료일': '2026-10-31',
+          '총괄완료일': '2027-06-30',
+          '총괄계약금액': 390000000,
+          '금차계약금액': 155000000,
+          '계약금액': 155000000,
+          '계약보증금': 15500000
+        }
+      },
+      {
+        id: 'smp_7',
+        fileName: '20261102_남부순환 스마트교차로 실시설계 용역(2차변경).pdf',
+        fileSize: 202, method: 'native', pageCount: 2, scannedPages: 2, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2026-11-02', phaseHint: null, changeRevHint: 2, isChangeHint: true },
+        rawText: '[샘플] 단년도 2차 변경계약서\n계약번호: 20260408811-02',
+        data: {
+          '용역명': '남부순환 스마트교차로 실시설계 용역',
+          '정규화_사업명': normalizeProjectKey('남부순환 스마트교차로 실시설계 용역'),
+          '발주처': '경기도 교통건설국',
+          '계약상대자': '(주)온그라운드',
+          '계약번호': '20260408811-02',
+          '계약번호_기본': '20260408811',
+          '계약번호_변경순번': 2,
+          '계약구분': '변경계약',
+          '장기계속여부': false,
+          '변경차수': 2,
+          '변경계약일': '2026-11-02',
+          '기준일': '2026-11-02',
+          '기준일_출처': '변경계약일',
+          '착수일': '2026-04-15',
+          '완료일': '2026-11-30',
+          '금차계약금액': 91000000,
+          '계약금액': 91000000,
+          '계약보증금': 9100000,
+          '변경사유': '성과품 정산에 따른 제경비 일부 감액 및 최종 납품기한 15일 연장'
+        }
+      },
+      {
+        id: 'smp_8',
+        fileName: '20251015_한강수변 생태축 복원 기본계획 수립 용역(1차)(1차변경).pdf',
+        fileSize: 103, method: 'native', pageCount: 3, scannedPages: 3, warnings: [], manualGroupId: null,
+        filenameInfo: { date: '2025-10-15', phaseHint: 1, changeRevHint: 1, isChangeHint: true },
+        rawText: '[샘플] 장기계속 1차 1차 변경계약서\n계약번호: 20250112001-01',
+        data: {
+          '용역명': '한강수변 생태축 복원 기본계획 수립 용역(1차)',
+          '정규화_사업명': normalizeProjectKey('한강수변 생태축 복원 기본계획 수립 용역(1차)'),
+          '발주처': '서울특별시 한강사업본부',
+          '계약상대자': '(주)엔브이엔지니어링',
+          '계약번호': '20250112001-01',
+          '계약번호_기본': '20250112001',
+          '계약번호_변경순번': 1,
+          '계약구분': '변경계약',
+          '장기계속여부': true,
+          '장기계속차수': 1,
+          '변경차수': 1,
+          '변경계약일': '2025-10-15',
+          '기준일': '2025-10-15',
+          '기준일_출처': '변경계약일',
+          '착수일': '2025-03-15',
+          '완료일': '2026-01-20',
+          '총괄완료일': '2027-06-30',
+          '총괄계약금액': 390000000,
+          '금차계약금액': 162000000,
+          '계약금액': 162000000,
+          '계약보증금': 16200000,
+          '변경사유': '관계기관 협의 지연으로 금차 및 총괄 완료일 연장, 측량 물량 증액'
+        }
+      }
+    ];
+    state.groupTitles = {};
+    state.advancePayments = {};
+    state.consortiums = {};
+    state.selectedGroupId = null;
+    state.selectedPhase = 'all';
+    recomputeGroups();
+    for (const g of state.groups) {
+      if (g.title.includes('한강수변') && g.cy && g.cy.matched) {
+        state.consortiums[g.id] = {
+          enabled: true,
+          mode: '공동이행방식',
+          members: [
+            { id: 'cm_1', role: '대표사', name: '(주)엔브이엔지니어링', share: 60, customCyAmt: null },
+            { id: 'cm_2', role: '도급사', name: '(주)지오플랜', share: 40, customCyAmt: null }
+          ]
+        };
+        state.advancePayments[getAdvanceKey(g)] = {
+          items: [
+            { id: 'sa_1', company: '(주)엔브이엔지니어링', type: '선금', date: '2026-02-10', amount: 30000000, memo: '대표사 1차 선금 신청' },
+            { id: 'sa_2', company: '(주)엔브이엔지니어링', type: '기성금', date: '2026-07-15', amount: 24000000, memo: '대표사 1차 기성금 청구' },
+            { id: 'sa_3', company: '(주)지오플랜', type: '선금', date: '2026-02-10', amount: 20000000, memo: '도급사 1차 선금 신청' },
+            { id: 'sa_4', company: '(주)지오플랜', type: '기성금', date: '2026-07-15', amount: 16000000, memo: '도급사 1차 기성금 청구' }
+          ],
+          returned: false,
+          memberReturned: {},
+          updatedAt: '2026-07-15'
+        };
+      } else if (g.title.includes('남부순환') && g.cy && g.cy.matched) {
+        state.advancePayments[getAdvanceKey(g)] = {
+          items: [
+            { id: 'sa_5', company: '', type: '선금', date: '2026-04-20', amount: 24600000, memo: '최초계약액 30% 1차 선금 수령' },
+            { id: 'sa_6', company: '', type: '선금', date: '2026-09-02', amount: 15000000, memo: '변경 증액 후 추가 선금 신청' }
+          ],
+          returned: false,
+          memberReturned: {},
+          updatedAt: '2026-09-02'
+        };
+      }
+    }
+    saveState();
+    renderAll();
+    showToast('무작위 순서의 샘플 계약서 8건을 자동 분류·정렬했습니다!');
+  };
+
+  /* -------------------- Wire Up Events -------------------- */
+  document.getElementById('btnAddFiles').addEventListener('click', () => document.getElementById('fileInput').click());
+  document.getElementById('btnAddFolder').addEventListener('click', () => document.getElementById('folderInput').click());
+  document.getElementById('fileInput').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+  document.getElementById('folderInput').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+  document.getElementById('btnSample').addEventListener('click', () => window.loadSampleData());
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+  document.getElementById('btnExportJson').addEventListener('click', exportJson);
+  document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('jsonInput').click());
+  document.getElementById('jsonInput').addEventListener('change', e => {
+    if (e.target.files && e.target.files[0]) importJson(e.target.files[0]);
+    e.target.value = '';
+  });
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+  document.getElementById('btnClearAll').addEventListener('click', () => {
+    if (state.docs.length === 0) return;
+    if (!confirm('불러온 모든 계약서 데이터를 초기화할까요?')) return;
+    state.docs = [];
+    state.groupTitles = {};
+    state.advancePayments = {};
+    state.consortiums = {};
+    state.selectedGroupId = null;
+    state.selectedPhase = 'all';
+    localStorage.removeItem(STORAGE_KEY);
+    document.getElementById('autosavePill').style.display = 'none';
+    renderAll();
+    showToast('모든 데이터를 초기화했습니다.');
+  });
+
+  document.getElementById('yearSelect').addEventListener('change', e => {
+    state.selectedYear = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('btnToggleOverview').addEventListener('click', () => {
+    state.overviewCollapsed = !state.overviewCollapsed;
+    const sec = document.getElementById('overviewSection');
+    sec.classList.toggle('collapsed', state.overviewCollapsed);
+    document.getElementById('btnToggleOverview').textContent = state.overviewCollapsed ? '표 펼치기' : '표 접기';
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    state.searchQuery = e.target.value;
+    renderOverviewTable();
+    renderSidebar();
+  });
+  document.getElementById('sortSelect').addEventListener('change', e => {
+    state.sortBy = e.target.value;
+    renderOverviewTable();
+    renderSidebar();
+  });
+  document.getElementById('filterChips').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    state.filter = btn.getAttribute('data-filter');
+    document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.toggle('active', c === btn));
+    renderOverviewTable();
+    renderSidebar();
+  });
+
+  // Full-window drag and drop
+  let dragDepth = 0;
+  const overlay = document.getElementById('dropOverlay');
+  const uploadBar = document.getElementById('uploadBar');
+  window.addEventListener('dragenter', e => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+      e.preventDefault();
+      dragDepth++;
+      overlay.classList.add('visible');
+      uploadBar.classList.add('drag-over');
+    }
+  });
+  window.addEventListener('dragover', e => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) {
+      overlay.classList.remove('visible');
+      uploadBar.classList.remove('drag-over');
+    }
+  });
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    dragDepth = 0;
+    overlay.classList.remove('visible');
+    uploadBar.classList.remove('drag-over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Close modal on backdrop click or ESC
+  document.querySelectorAll('.modal-backdrop').forEach(mb => {
+    mb.addEventListener('click', e => {
+      if (e.target === mb) mb.classList.remove('open');
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(mb => mb.classList.remove('open'));
+    }
+  });
+
+  // Initial load
+  loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
