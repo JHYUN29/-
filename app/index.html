@@ -2088,8 +2088,8 @@
   // anon public key)을 입력해 배포하면 URL 접속 즉시 조회·편집이 가능합니다.
   // =========================================================================
   const DEFAULT_CLOUD_CONFIG = {
-    supabaseUrl: 'https://skgeopjxhbtbjrukgkdi.supabase.co',
-    supabaseAnonKey: 'sb_publishable_qb_dDYHc7aKX3UhXOWLk4g_UjeuAzlU',
+    supabaseUrl: 'https://juntyiojnbqvpcpwwwvg.supabase.co',
+    supabaseAnonKey: 'sb_publishable_iHroqXSBr2k04vX9gpQAQw_Nw1dxQqO',
     workspaceId: 'default'
   };
   const CLOUD_CFG_KEY = 'g2b_contract_cloud_cfg_v1';
@@ -2407,6 +2407,9 @@
       const raw = localStorage.getItem(CLOUD_CFG_KEY);
       if (raw) saved = JSON.parse(raw);
     } catch (e) {}
+    if (saved && saved.url && String(saved.url).includes('skgeopjxhbtbjrukgkdi.supabase.co')) {
+      saved = null;
+    }
     const defUrl = (DEFAULT_CLOUD_CONFIG.supabaseUrl || '').trim();
     const defKey = (DEFAULT_CLOUD_CONFIG.supabaseAnonKey || '').trim();
     const defWs = (DEFAULT_CLOUD_CONFIG.workspaceId || 'default').trim() || 'default';
