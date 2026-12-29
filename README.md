@@ -36,6 +36,7 @@
 - `web/index.html` — **URL 공유용 순수 브라우저 웹 버전** (서버 불필요, PDF가 외부로 전송되지 않음)
 - `scripts/parse_contract_pdf.ps1` — PDF 텍스트/OCR 추출 및 나라장터 계약서 파서
 - `scripts/test_parser.ps1` — 파서·서버 자동 검증 스크립트
+- `supabase/setup.sql` — 팀 클라우드 공유(Supabase) 초기 DB 및 비밀번호 검증 RPC 설정 SQL
 
 ## URL로 다른 사람과 공유하기 (웹 버전)
 
@@ -45,9 +46,21 @@
 ### 무료 HTTPS 링크 만드는 가장 빠른 방법 (10초)
 1. **Netlify Drop**: https://app.netlify.com/drop 접속 → `web` 폴더를 그대로 끌어다 놓기 → 생성된 URL 공유
 2. **Cloudflare Pages**: 대시보드 → Workers & Pages → Create → Upload assets → `web` 폴더 업로드 → 생성된 URL 공유
-3. **GitHub Pages**: GitHub 저장소에 `web/index.html` 업로드 → Settings → Pages → 배포 URL 공유
+3. **GitHub Pages**: GitHub 저장소에 `index.html`(`web/index.html` 내용) 업로드 → Settings → Pages → 배포 URL 공유
 
 > 참고: 웹 버전은 PDF.js(텍스트 추출) 및 Tesseract.js(스캔본 OCR, 필요 시 자동 로드)를 CDN에서 불러오므로 인터넷 연결이 필요합니다. 오프라인 환경이나 빠른 Windows 내장 OCR이 필요할 때는 기존 `변경계약_흐름정리기.bat` 로컬 버전을 사용하세요.
+
+## 팀원들과 실시간 데이터 공유 (Supabase 클라우드 연동)
+
+JSON 파일을 따로 주고받지 않고 **URL 하나로 팀원 모두가 같은 계약 데이터를 비밀번호 없이 즉시 조회·추가·수정**할 수 있습니다. (원하면 나중에 DB에서 비밀번호 보호를 켤 수 있습니다.)
+
+1. **Supabase 무료 프로젝트 생성**: https://supabase.com 접속 → 회원가입 → `New Project` 생성
+2. **DB 초기 설정 실행**: 좌측 **SQL Editor** → `New query` → [`supabase/setup.sql`](file:///c:/Users/dhchl/OneDrive/바탕%20화면/antigravity/변경계약%20흐름/supabase/setup.sql) 내용을 그대로 붙여넣기 → **Run** 클릭
+3. **연결 정보 입력 후 배포**:
+   - Supabase **Project Settings → API Keys**에서 `Project URL`과 `Publishable key` (`sb_publishable_...`) 또는 Legacy `anon public` 키(`eyJhbGci...`)를 복사
+   - `web/index.html` 상단의 `DEFAULT_CLOUD_CONFIG`에 두 값을 붙여넣기
+   - 갱신된 `index.html`을 GitHub Pages / Netlify Drop / Cloudflare Pages에 업로드
+4. **팀원 사용 방법**: URL 접속 즉시 기존 데이터 자동 로드 및 이후 PDF 업로드·선금/기성·공동도급 수정 사항 자동 저장 (동시 수정 충돌 시 자동 병합 지원)
 
 ## 종료 방법
 
