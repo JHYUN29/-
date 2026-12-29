@@ -1446,6 +1446,49 @@
     border-color: #fecaca;
   }
 
+  /* Cloud Sync */
+  .btn-cloud-on {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+  .btn-cloud-on:hover {
+    background: #d1fae5;
+  }
+  .btn-cloud-warn {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+  .cloud-status-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    margin-bottom: 12px;
+    color: #334155;
+  }
+  .cloud-status-box.connected {
+    background: #f0fdf4;
+    border-color: #a7f3d0;
+    color: #065f46;
+  }
+  .cloud-error-msg {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .cloud-error-msg.show {
+    display: block;
+  }
+
   /* Responsive */
   @media (max-width: 1024px) {
     .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1504,6 +1547,8 @@
     </div>
     <div class="header-actions">
       <span id="autosavePill" class="autosave-pill" style="display:none;">자동 저장됨</span>
+      <button class="btn btn-soft" id="btnCloudSync" title="팀 클라우드(Supabase) 실시간 공유 설정 및 로그인">☁️ 클라우드 공유</button>
+      <button class="btn btn-xs" id="btnCloudRefresh" style="display:none;" title="팀원들이 저장한 최신 데이터 불러오기">↻ 새로고침</button>
       <button class="btn" id="btnSample" title="장기계속·단년도 예시 데이터를 불러와 기능을 체험합니다">샘플 체험</button>
       <button class="btn" id="btnExportCsv">CSV(엑셀) 내보내기</button>
       <button class="btn" id="btnExportJson">JSON 저장</button>
@@ -1902,6 +1947,88 @@
   </div>
 </div>
 
+<!-- Cloud Sync Modal -->
+<div id="cloudModal" class="modal-backdrop">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <h3>☁️ 팀 클라우드 공유 (Supabase)</h3>
+      <button class="btn btn-sm" onclick="closeModal('cloudModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div id="cloudStatusBox" class="cloud-status-box" style="display:none;"></div>
+      <details id="cloudConfigDetails" open style="background:var(--surface-sub); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <summary style="font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;">Supabase 연결 정보 (최초 1회 관리자 설정)</summary>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+          <div class="form-field">
+            <label>Project URL</label>
+            <input type="url" id="cloudUrl" placeholder="https://프로젝트ID.supabase.co">
+          </div>
+          <div class="form-field">
+            <label>Publishable Key 또는 anon public Key</label>
+            <input type="text" id="cloudAnonKey" placeholder="sb_publishable_... 또는 eyJhbGci...">
+          </div>
+          <div class="form-field">
+            <label>워크스페이스 ID</label>
+            <input type="text" id="cloudWorkspaceId" placeholder="default" value="default">
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <span style="font-size:11.5px; color:#64748b;">초기 DB 구성은 저장소의 <code>supabase/setup.sql</code>을 SQL Editor에서 실행하세요.</span>
+            <button type="button" class="btn btn-xs btn-soft" onclick="copyCloudDeploySnippet()">배포용 설정 코드 복사</button>
+          </div>
+        </div>
+      </details>
+
+      <div style="display:flex; flex-direction:column; gap:9px;">
+        <div class="form-field">
+          <label>팀 비밀번호 (선택 — 비밀번호 미사용 시 비워두세요)</label>
+          <input type="password" id="cloudPasscode" placeholder="비밀번호 없이 사용 시 비워두세요" autocomplete="current-password">
+        </div>
+        <div class="form-field">
+          <label>작성자 표시명 (선택)</label>
+          <input type="text" id="cloudUserName" placeholder="예: 김대리, 홍길동 (변경 이력에 표시)">
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:#334155; cursor:pointer;">
+          <input type="checkbox" id="cloudRemember"> 이 브라우저에 비밀번호 기억 (다음 접속 시 자동 로그인)
+        </label>
+      </div>
+      <div id="cloudErrorMsg" class="cloud-error-msg"></div>
+      <div style="font-size:11.5px; color:#64748b; margin-top:10px; line-height:1.5;">
+        * PDF 원본 파일은 클라우드로 업로드되지 않으며, 분석된 계약 요약 데이터만 Supabase에 저장되어 URL 접속자 모두가 즉시 조회·편집할 수 있습니다.
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <div id="cloudConnectedBtns" style="display:none; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" onclick="cloudPullLatest()">최신 불러오기</button>
+        <button type="button" class="btn btn-sm btn-soft" onclick="cloudPushNow()">지금 저장</button>
+        <button type="button" class="btn btn-sm" onclick="cloudMergeLocalAndPush()">로컬 합쳐서 올리기</button>
+        <button type="button" class="btn btn-sm btn-danger-ghost" onclick="cloudDisconnect()">연결 해제</button>
+      </div>
+      <div id="cloudDisconnectedBtns" style="display:flex; gap:6px; margin-left:auto;">
+        <button type="button" class="btn" onclick="closeModal('cloudModal')">취소</button>
+        <button type="button" class="btn btn-primary" onclick="cloudConnectAndLoad()">연결 및 데이터 불러오기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cloud Conflict Modal -->
+<div id="cloudConflictModal" class="modal-backdrop">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3>⚠️ 팀원 변경 내용과 충돌이 발생했습니다</h3>
+      <button class="btn btn-sm" onclick="closeModal('cloudConflictModal')">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div id="cloudConflictMsg" style="font-size:13px; color:#334155; line-height:1.6; background:var(--warn-soft); border:1px solid var(--warn-border); border-radius:8px; padding:12px;"></div>
+    </div>
+    <div class="modal-foot" style="flex-direction:column; align-items:stretch; gap:8px;">
+      <button type="button" class="btn btn-primary" onclick="resolveCloudConflict('merge')">내 변경과 자동 병합 후 저장 (추천)</button>
+      <button type="button" class="btn" onclick="resolveCloudConflict('pull')">팀원 최신 데이터 불러오기 (내 변경 취소)</button>
+      <button type="button" class="btn btn-danger-ghost" onclick="resolveCloudConflict('force')">내 화면 내용으로 덮어쓰기</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -1909,6 +2036,37 @@
   'use strict';
 
   const STORAGE_KEY = 'g2b_contract_change_flow_web_v1';
+
+  // =========================================================================
+  // [팀 클라우드 공유 설정 (Supabase)]
+  // supabase/setup.sql 실행 후 아래 2개 값(Project URL + Publishable Key 또는
+  // anon public key)을 입력해 배포하면 URL 접속 즉시 조회·편집이 가능합니다.
+  // =========================================================================
+  const DEFAULT_CLOUD_CONFIG = {
+    supabaseUrl: '',       // 예: 'https://abcdefghijklmno.supabase.co'
+    supabaseAnonKey: '',   // 예: 'sb_publishable_...' 또는 'eyJhbGciOi...'
+    workspaceId: 'default' // 기본값: 'default'
+  };
+  const CLOUD_CFG_KEY = 'g2b_contract_cloud_cfg_v1';
+  const CLOUD_SESSION_KEY = 'g2b_contract_cloud_sess_v1';
+
+  const cloud = {
+    url: '',
+    anonKey: '',
+    workspaceId: 'default',
+    passcode: '',
+    userName: '',
+    remember: false,
+    connected: false,
+    version: null,
+    updatedBy: '',
+    updatedAt: '',
+    syncing: false,
+    dirty: false,
+    suppressAutoPush: false,
+    pushTimer: null,
+    pendingConflict: null
+  };
 
   const state = {
     docs: [],
@@ -2172,6 +2330,9 @@
     } catch (e) {
       // localStorage quota exceeded - ignore silently
     }
+    if (cloud.connected && !cloud.suppressAutoPush) {
+      scheduleCloudPush();
+    }
   }
   function loadState() {
     try {
@@ -2188,6 +2349,551 @@
         }
       }
     } catch (e) {}
+  }
+
+  /* -------------------- Supabase Cloud Team Sync -------------------- */
+  function getEffectiveCloudConfig() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(CLOUD_CFG_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (e) {}
+    const defUrl = (DEFAULT_CLOUD_CONFIG.supabaseUrl || '').trim();
+    const defKey = (DEFAULT_CLOUD_CONFIG.supabaseAnonKey || '').trim();
+    const defWs = (DEFAULT_CLOUD_CONFIG.workspaceId || 'default').trim() || 'default';
+    if (saved && saved.customOverride && saved.url && saved.anonKey) {
+      return {
+        url: String(saved.url).trim(),
+        anonKey: String(saved.anonKey).trim(),
+        workspaceId: String(saved.workspaceId || 'default').trim() || 'default',
+        fromDefault: false
+      };
+    }
+    if (defUrl && defKey) {
+      return { url: defUrl, anonKey: defKey, workspaceId: defWs, fromDefault: true };
+    }
+    return {
+      url: saved && saved.url ? String(saved.url).trim() : '',
+      anonKey: saved && saved.anonKey ? String(saved.anonKey).trim() : '',
+      workspaceId: (saved && saved.workspaceId ? String(saved.workspaceId).trim() : '') || defWs,
+      fromDefault: false
+    };
+  }
+  function saveCloudConfigToStorage(url, anonKey, workspaceId) {
+    try {
+      const defUrl = (DEFAULT_CLOUD_CONFIG.supabaseUrl || '').trim();
+      const defKey = (DEFAULT_CLOUD_CONFIG.supabaseAnonKey || '').trim();
+      const isOverride = !!(defUrl && defKey && (url !== defUrl || anonKey !== defKey));
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ url, anonKey, workspaceId, customOverride: isOverride }));
+    } catch (e) {}
+  }
+  function loadCloudSession() {
+    try {
+      const sRaw = sessionStorage.getItem(CLOUD_SESSION_KEY);
+      if (sRaw) return JSON.parse(sRaw);
+      const lRaw = localStorage.getItem(CLOUD_SESSION_KEY);
+      if (lRaw) return JSON.parse(lRaw);
+    } catch (e) {}
+    return null;
+  }
+  function saveCloudSession(passcode, userName, remember) {
+    const obj = JSON.stringify({ passcode, userName, remember: !!remember });
+    try {
+      if (remember) {
+        localStorage.setItem(CLOUD_SESSION_KEY, obj);
+        sessionStorage.removeItem(CLOUD_SESSION_KEY);
+      } else {
+        sessionStorage.setItem(CLOUD_SESSION_KEY, obj);
+        localStorage.removeItem(CLOUD_SESSION_KEY);
+      }
+    } catch (e) {}
+  }
+  function clearCloudSession() {
+    try {
+      localStorage.removeItem(CLOUD_SESSION_KEY);
+      sessionStorage.removeItem(CLOUD_SESSION_KEY);
+    } catch (e) {}
+  }
+  function fmtCloudTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso).slice(0, 16);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch (e) {
+      return String(iso).slice(0, 16);
+    }
+  }
+  function fmtCloudHHMM(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch (e) {
+      return '';
+    }
+  }
+  function setCloudError(msg) {
+    const el = document.getElementById('cloudErrorMsg');
+    if (!el) return;
+    if (msg) {
+      el.textContent = msg;
+      el.classList.add('show');
+    } else {
+      el.textContent = '';
+      el.classList.remove('show');
+    }
+  }
+  async function callSupabaseRpc(rpcName, bodyObj) {
+    const base = (cloud.url || '').replace(/\/+$/, '');
+    if (!base || !cloud.anonKey) {
+      throw new Error('Supabase URL과 anon key를 먼저 입력해 주세요.');
+    }
+    let res;
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        'apikey': cloud.anonKey
+      };
+      if (/^eyJ/.test(cloud.anonKey)) {
+        headers['Authorization'] = `Bearer ${cloud.anonKey}`;
+      }
+      res = await fetch(`${base}/rest/v1/rpc/${rpcName}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(bodyObj)
+      });
+    } catch (err) {
+      throw new Error('네트워크 오류로 Supabase 서버에 연결하지 못했습니다. URL과 인터넷 연결을 확인해 주세요.');
+    }
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (e) {}
+    if (!res.ok) {
+      const detail = (data && (data.message || data.hint || data.error)) ? ` (${data.message || data.hint || data.error})` : '';
+      if (res.status === 404) {
+        throw new Error(`Supabase 함수(${rpcName})를 찾을 수 없습니다. setup.sql을 먼저 실행해 주세요.${detail}`);
+      }
+      if (res.status === 401 || res.status === 403) {
+        throw new Error(`Publishable Key / anon public key가 올바르지 않습니다.${detail}`);
+      }
+      throw new Error(`Supabase 요청 실패 (HTTP ${res.status})${detail}`);
+    }
+    return data;
+  }
+  function buildSyncPayload() {
+    return {
+      version: 3,
+      docs: state.docs,
+      groupTitles: state.groupTitles,
+      advancePayments: state.advancePayments,
+      consortiums: state.consortiums
+    };
+  }
+  function applySyncPayload(payload) {
+    const p = (payload && typeof payload === 'object') ? payload : {};
+    cloud.suppressAutoPush = true;
+    try {
+      state.docs = Array.isArray(p.docs) ? p.docs : [];
+      state.groupTitles = (p.groupTitles && typeof p.groupTitles === 'object') ? p.groupTitles : {};
+      state.advancePayments = (p.advancePayments && typeof p.advancePayments === 'object') ? p.advancePayments : {};
+      state.consortiums = (p.consortiums && typeof p.consortiums === 'object') ? p.consortiums : {};
+      state.selectedCompanies = null;
+      state.completionPeriod = 'all';
+      state.completionMonth = 'all';
+      state.selectedGroupId = null;
+      state.selectedPhase = 'all';
+      saveState();
+      renderAll();
+    } finally {
+      cloud.suppressAutoPush = false;
+    }
+  }
+  function mergeSyncPayloads(remotePayload, localPayload) {
+    const r = (remotePayload && typeof remotePayload === 'object') ? remotePayload : {};
+    const l = (localPayload && typeof localPayload === 'object') ? localPayload : {};
+
+    const docMap = new Map();
+    const fileKeySet = new Set();
+    const rDocs = Array.isArray(r.docs) ? r.docs : [];
+    const lDocs = Array.isArray(l.docs) ? l.docs : [];
+    for (const d of rDocs) {
+      if (!d || !d.id) continue;
+      docMap.set(d.id, d);
+      if (d.fileName && d.fileSize > 0) fileKeySet.add(`${d.fileName}::${d.fileSize}`);
+    }
+    for (const d of lDocs) {
+      if (!d || !d.id) continue;
+      if (docMap.has(d.id)) {
+        docMap.set(d.id, d);
+      } else {
+        const fk = (d.fileName && d.fileSize > 0) ? `${d.fileName}::${d.fileSize}` : '';
+        if (!fk || !fileKeySet.has(fk)) {
+          docMap.set(d.id, d);
+          if (fk) fileKeySet.add(fk);
+        }
+      }
+    }
+
+    const rAdv = (r.advancePayments && typeof r.advancePayments === 'object') ? r.advancePayments : {};
+    const lAdv = (l.advancePayments && typeof l.advancePayments === 'object') ? l.advancePayments : {};
+    const advMerged = {};
+    const allAdvKeys = new Set([...Object.keys(rAdv), ...Object.keys(lAdv)]);
+    for (const k of allAdvKeys) {
+      if (rAdv[k] && !lAdv[k]) {
+        advMerged[k] = rAdv[k];
+      } else if (!rAdv[k] && lAdv[k]) {
+        advMerged[k] = lAdv[k];
+      } else {
+        const re = normalizePaymentEntry(rAdv[k]);
+        const le = normalizePaymentEntry(lAdv[k]);
+        const itemMap = new Map();
+        for (const it of re.items) itemMap.set(it.id, it);
+        for (const it of le.items) itemMap.set(it.id, it);
+        const memberReturned = { ...(re.memberReturned || {}), ...(le.memberReturned || {}) };
+        const updatedAt = (le.updatedAt || '') >= (re.updatedAt || '') ? (le.updatedAt || re.updatedAt) : re.updatedAt;
+        advMerged[k] = {
+          items: Array.from(itemMap.values()),
+          returned: !!(re.returned || le.returned),
+          memberReturned,
+          updatedAt
+        };
+      }
+    }
+
+    return {
+      version: 3,
+      docs: Array.from(docMap.values()),
+      groupTitles: { ...(r.groupTitles || {}), ...(l.groupTitles || {}) },
+      advancePayments: advMerged,
+      consortiums: { ...(r.consortiums || {}), ...(l.consortiums || {}) }
+    };
+  }
+  function updateCloudUi() {
+    const btn = document.getElementById('btnCloudSync');
+    const refBtn = document.getElementById('btnCloudRefresh');
+    const pill = document.getElementById('autosavePill');
+    const box = document.getElementById('cloudStatusBox');
+    const connBtns = document.getElementById('cloudConnectedBtns');
+    const discBtns = document.getElementById('cloudDisconnectedBtns');
+
+    if (btn) {
+      btn.classList.remove('btn-cloud-on', 'btn-cloud-warn', 'btn-soft');
+      if (cloud.pendingConflict) {
+        btn.classList.add('btn-cloud-warn');
+        btn.textContent = '☁️ 충돌 확인';
+      } else if (cloud.syncing) {
+        btn.classList.add('btn-cloud-on');
+        btn.textContent = '☁️ 저장 중...';
+      } else if (cloud.connected) {
+        btn.classList.add('btn-cloud-on');
+        btn.textContent = `☁️ 공유 중 (v${cloud.version || 1})`;
+      } else {
+        btn.classList.add('btn-soft');
+        btn.textContent = '☁️ 클라우드 공유';
+      }
+    }
+    if (refBtn) {
+      refBtn.style.display = cloud.connected ? 'inline-flex' : 'none';
+    }
+    if (pill && cloud.connected) {
+      pill.style.display = 'inline-flex';
+      const hhmm = fmtCloudHHMM(cloud.updatedAt);
+      pill.textContent = cloud.syncing
+        ? '클라우드 저장 중...'
+        : (cloud.dirty ? '클라우드 반영 대기...' : `클라우드 동기화됨${hhmm ? ' (' + hhmm + ')' : ''}`);
+    }
+    if (box) {
+      if (cloud.connected) {
+        box.style.display = 'block';
+        box.className = 'cloud-status-box connected';
+        const by = cloud.updatedBy ? ` · 최근 수정: ${esc(cloud.updatedBy)}` : '';
+        const at = cloud.updatedAt ? ` (${esc(fmtCloudTime(cloud.updatedAt))})` : '';
+        box.innerHTML = `<strong>연결됨</strong> · 워크스페이스 <code>${esc(cloud.workspaceId)}</code> · 버전 <strong class="num">v${esc(cloud.version)}</strong>${by}${at}`;
+      } else {
+        box.style.display = 'none';
+        box.className = 'cloud-status-box';
+      }
+    }
+    if (connBtns) connBtns.style.display = cloud.connected ? 'flex' : 'none';
+    if (discBtns) discBtns.style.display = cloud.connected ? 'none' : 'flex';
+  }
+  function scheduleCloudPush() {
+    if (!cloud.connected || cloud.suppressAutoPush) return;
+    cloud.dirty = true;
+    updateCloudUi();
+    clearTimeout(cloud.pushTimer);
+    cloud.pushTimer = setTimeout(() => {
+      pushCloudWorkspace({ silent: true });
+    }, 1200);
+  }
+  async function loadCloudWorkspace({ silent = false, mergeLocal = false } = {}) {
+    cloud.syncing = true;
+    updateCloudUi();
+    try {
+      const res = await callSupabaseRpc('load_contract_workspace', {
+        p_workspace_id: cloud.workspaceId,
+        p_passcode: cloud.passcode || ''
+      });
+      if (!res || !res.ok) {
+        if (res && res.error === 'INVALID_PASSCODE') {
+          cloud.connected = false;
+          clearCloudSession();
+          throw new Error('팀 비밀번호가 일치하지 않습니다.');
+        }
+        if (res && res.error === 'WORKSPACE_NOT_FOUND') {
+          cloud.connected = false;
+          throw new Error(`워크스페이스(${cloud.workspaceId})를 찾을 수 없습니다. setup.sql 실행 여부를 확인해 주세요.`);
+        }
+        throw new Error((res && res.error) ? `불러오기 실패: ${res.error}` : '클라우드 데이터를 불러오지 못했습니다.');
+      }
+      cloud.connected = true;
+      cloud.version = res.version;
+      cloud.updatedBy = res.updated_by || '';
+      cloud.updatedAt = res.updated_at || '';
+      cloud.dirty = false;
+      cloud.pendingConflict = null;
+
+      const remotePayload = (res.payload && typeof res.payload === 'object') ? res.payload : { version: 3, docs: [] };
+      const remoteDocs = Array.isArray(remotePayload.docs) ? remotePayload.docs : [];
+      if (mergeLocal || (remoteDocs.length === 0 && state.docs.length > 0)) {
+        const merged = mergeSyncPayloads(remotePayload, buildSyncPayload());
+        applySyncPayload(merged);
+        const pushed = await pushCloudWorkspace({ silent: true });
+        if (pushed && !silent) {
+          showToast(mergeLocal ? '로컬 데이터와 병합하여 클라우드에 저장했습니다.' : '기존 로컬 데이터를 클라우드에 업로드했습니다.');
+        }
+      } else {
+        applySyncPayload(remotePayload);
+        if (!silent) {
+          showToast(`클라우드 최신 데이터(${state.docs.length}건, v${cloud.version})를 불러왔습니다.`);
+        }
+      }
+      return true;
+    } finally {
+      cloud.syncing = false;
+      updateCloudUi();
+    }
+  }
+  async function pushCloudWorkspace({ silent = false, force = false } = {}) {
+    if (!cloud.connected || !cloud.url || !cloud.anonKey) return false;
+    clearTimeout(cloud.pushTimer);
+    cloud.syncing = true;
+    updateCloudUi();
+    try {
+      const res = await callSupabaseRpc('save_contract_workspace', {
+        p_workspace_id: cloud.workspaceId,
+        p_passcode: cloud.passcode || '',
+        p_payload: buildSyncPayload(),
+        p_expected_version: force ? null : cloud.version,
+        p_updated_by: cloud.userName || ''
+      });
+      if (!res || !res.ok) {
+        if (res && res.error === 'VERSION_CONFLICT') {
+          cloud.pendingConflict = res;
+          const by = res.updated_by ? `'${res.updated_by}'님` : '다른 팀원';
+          const at = res.updated_at ? fmtCloudTime(res.updated_at) : '방금 전';
+          document.getElementById('cloudConflictMsg').innerHTML =
+            `${by}이 <strong>${esc(at)}</strong>에 데이터를 먼저 저장하여 버전이 변경되었습니다.<br>` +
+            `(현재 클라우드 버전: <strong class="num">v${esc(res.current_version)}</strong> / 내 기준 버전: <strong class="num">v${esc(cloud.version)}</strong>)<br><br>` +
+            `두 변경 내용을 <strong>자동 병합</strong>하거나 원하는 방식을 선택해 주세요.`;
+          document.getElementById('cloudConflictModal').classList.add('open');
+          updateCloudUi();
+          return false;
+        }
+        if (res && res.error === 'INVALID_PASSCODE') {
+          cloud.connected = false;
+          clearCloudSession();
+          showToast('팀 비밀번호가 변경되어 클라우드 연결이 해제되었습니다. 다시 로그인해 주세요.');
+          return false;
+        }
+        throw new Error((res && res.error) ? `저장 실패: ${res.error}` : '클라우드 저장에 실패했습니다.');
+      }
+      cloud.version = res.version;
+      cloud.updatedBy = cloud.userName || '';
+      cloud.updatedAt = res.updated_at || new Date().toISOString();
+      cloud.dirty = false;
+      cloud.pendingConflict = null;
+      if (!silent) {
+        showToast(`클라우드에 저장했습니다 (v${cloud.version}).`);
+      }
+      return true;
+    } catch (err) {
+      if (!silent) showToast(err.message || '클라우드 저장 중 오류가 발생했습니다.');
+      else setCloudError(err.message || '자동 저장에 실패했습니다.');
+      return false;
+    } finally {
+      cloud.syncing = false;
+      updateCloudUi();
+    }
+  }
+  window.openCloudModal = function() {
+    const cfg = getEffectiveCloudConfig();
+    if (!cloud.url) cloud.url = cfg.url;
+    if (!cloud.anonKey) cloud.anonKey = cfg.anonKey;
+    if (!cloud.workspaceId) cloud.workspaceId = cfg.workspaceId;
+    document.getElementById('cloudUrl').value = cloud.url || cfg.url || '';
+    document.getElementById('cloudAnonKey').value = cloud.anonKey || cfg.anonKey || '';
+    document.getElementById('cloudWorkspaceId').value = cloud.workspaceId || cfg.workspaceId || 'default';
+    document.getElementById('cloudPasscode').value = cloud.passcode || '';
+    document.getElementById('cloudUserName').value = cloud.userName || '';
+    document.getElementById('cloudRemember').checked = !!cloud.remember;
+    const details = document.getElementById('cloudConfigDetails');
+    if (details) details.open = !(cfg.fromDefault && cfg.url && cfg.anonKey);
+    setCloudError('');
+    updateCloudUi();
+    document.getElementById('cloudModal').classList.add('open');
+    if (!cloud.connected) {
+      setTimeout(() => {
+        const target = (document.getElementById('cloudUrl').value && document.getElementById('cloudAnonKey').value)
+          ? document.getElementById('cloudPasscode')
+          : document.getElementById('cloudUrl');
+        if (target) target.focus();
+      }, 60);
+    }
+  };
+  window.cloudConnectAndLoad = async function() {
+    const url = document.getElementById('cloudUrl').value.trim().replace(/\/+$/, '');
+    const anonKey = document.getElementById('cloudAnonKey').value.trim();
+    const workspaceId = (document.getElementById('cloudWorkspaceId').value.trim() || 'default');
+    const passcode = document.getElementById('cloudPasscode').value;
+    const userName = document.getElementById('cloudUserName').value.trim();
+    const remember = document.getElementById('cloudRemember').checked;
+
+    if (!url || !/^https?:\/\//i.test(url)) {
+      setCloudError('올바른 Supabase Project URL(https://...)을 입력해 주세요.');
+      return;
+    }
+    if (!anonKey || anonKey.length < 15) {
+      setCloudError('Supabase Publishable Key 또는 anon public key를 입력해 주세요.');
+      return;
+    }
+
+    setCloudError('');
+    cloud.url = url;
+    cloud.anonKey = anonKey;
+    cloud.workspaceId = workspaceId;
+    cloud.passcode = passcode;
+    cloud.userName = userName;
+    cloud.remember = remember;
+    saveCloudConfigToStorage(url, anonKey, workspaceId);
+
+    try {
+      await loadCloudWorkspace({ silent: false, mergeLocal: false });
+      saveCloudSession(passcode, userName, remember);
+      closeModal('cloudModal');
+    } catch (err) {
+      setCloudError(err.message || '연결에 실패했습니다.');
+    }
+  };
+  window.cloudPullLatest = async function() {
+    if (!cloud.connected) return;
+    if (cloud.dirty && !confirm('아직 저장되지 않은 변경사항이 있습니다. 팀원 최신 데이터로 덮어쓸까요?')) return;
+    setCloudError('');
+    try {
+      await loadCloudWorkspace({ silent: false, mergeLocal: false });
+    } catch (err) {
+      setCloudError(err.message || '최신 데이터를 불러오지 못했습니다.');
+      showToast(err.message || '최신 데이터를 불러오지 못했습니다.');
+    }
+  };
+  window.cloudPushNow = async function() {
+    if (!cloud.connected) return;
+    cloud.userName = document.getElementById('cloudUserName').value.trim() || cloud.userName;
+    setCloudError('');
+    const ok = await pushCloudWorkspace({ silent: false });
+    if (ok) saveCloudSession(cloud.passcode, cloud.userName, cloud.remember);
+  };
+  window.cloudMergeLocalAndPush = async function() {
+    if (!cloud.connected) return;
+    cloud.userName = document.getElementById('cloudUserName').value.trim() || cloud.userName;
+    setCloudError('');
+    try {
+      await loadCloudWorkspace({ silent: false, mergeLocal: true });
+      saveCloudSession(cloud.passcode, cloud.userName, cloud.remember);
+    } catch (err) {
+      setCloudError(err.message || '병합 저장에 실패했습니다.');
+      showToast(err.message || '병합 저장에 실패했습니다.');
+    }
+  };
+  window.cloudDisconnect = function() {
+    clearTimeout(cloud.pushTimer);
+    cloud.connected = false;
+    cloud.passcode = '';
+    cloud.version = null;
+    cloud.dirty = false;
+    cloud.pendingConflict = null;
+    clearCloudSession();
+    updateCloudUi();
+    closeModal('cloudModal');
+    showToast('클라우드 연결을 해제했습니다. (로컬 모드로 전환)');
+  };
+  window.resolveCloudConflict = async function(action) {
+    const conflict = cloud.pendingConflict;
+    closeModal('cloudConflictModal');
+    if (!conflict) return;
+    cloud.pendingConflict = null;
+
+    if (action === 'pull') {
+      cloud.version = conflict.current_version;
+      cloud.updatedBy = conflict.updated_by || '';
+      cloud.updatedAt = conflict.updated_at || '';
+      cloud.dirty = false;
+      applySyncPayload(conflict.payload);
+      updateCloudUi();
+      showToast(`팀원 최신 데이터(v${cloud.version})를 불러왔습니다.`);
+    } else if (action === 'merge') {
+      const merged = mergeSyncPayloads(conflict.payload, buildSyncPayload());
+      cloud.version = conflict.current_version;
+      applySyncPayload(merged);
+      const ok = await pushCloudWorkspace({ silent: true });
+      if (ok) showToast(`자동 병합 후 클라우드에 저장했습니다 (v${cloud.version}).`);
+    } else if (action === 'force') {
+      const ok = await pushCloudWorkspace({ silent: true, force: true });
+      if (ok) showToast(`내 화면 내용으로 덮어써 저장했습니다 (v${cloud.version}).`);
+    }
+  };
+  window.copyCloudDeploySnippet = async function() {
+    const url = document.getElementById('cloudUrl').value.trim().replace(/\/+$/, '');
+    const anonKey = document.getElementById('cloudAnonKey').value.trim();
+    const ws = document.getElementById('cloudWorkspaceId').value.trim() || 'default';
+    const snippet =
+`  const DEFAULT_CLOUD_CONFIG = {
+    supabaseUrl: '${url}',
+    supabaseAnonKey: '${anonKey}',
+    workspaceId: '${ws}'
+  };`;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      showToast('배포용 DEFAULT_CLOUD_CONFIG 코드를 복사했습니다. web/index.html에 붙여넣어 배포하세요.');
+    } catch (e) {
+      prompt('아래 코드를 복사해 web/index.html의 DEFAULT_CLOUD_CONFIG 부분에 붙여넣으세요:', snippet);
+    }
+  };
+  async function initCloudOnStartup() {
+    const cfg = getEffectiveCloudConfig();
+    cloud.url = cfg.url;
+    cloud.anonKey = cfg.anonKey;
+    cloud.workspaceId = cfg.workspaceId;
+    const sess = loadCloudSession();
+    if (sess) {
+      cloud.passcode = sess.passcode || '';
+      cloud.userName = sess.userName || '';
+      cloud.remember = !!sess.remember;
+    }
+    updateCloudUi();
+    if (cloud.url && cloud.anonKey) {
+      try {
+        await loadCloudWorkspace({ silent: false, mergeLocal: false });
+      } catch (err) {
+        window.openCloudModal();
+        setCloudError(err.message || '클라우드 연결에 실패했습니다. 설정 또는 비밀번호를 확인해 주세요.');
+      }
+    }
   }
   function effectiveDateOf(doc) {
     const d = doc.data || {};
@@ -6243,7 +6949,10 @@
   document.getElementById('btnPrint').addEventListener('click', () => window.print());
   document.getElementById('btnClearAll').addEventListener('click', () => {
     if (state.docs.length === 0) return;
-    if (!confirm('불러온 모든 계약서 데이터를 초기화할까요?')) return;
+    const msg = cloud.connected
+      ? '클라우드에 공유된 전체 계약서 데이터도 함께 초기화됩니다. 계속할까요?'
+      : '불러온 모든 계약서 데이터를 초기화할까요?';
+    if (!confirm(msg)) return;
     state.docs = [];
     state.groupTitles = {};
     state.advancePayments = {};
@@ -6254,7 +6963,11 @@
     state.selectedGroupId = null;
     state.selectedPhase = 'all';
     localStorage.removeItem(STORAGE_KEY);
-    document.getElementById('autosavePill').style.display = 'none';
+    if (!cloud.connected) {
+      document.getElementById('autosavePill').style.display = 'none';
+    } else {
+      saveState();
+    }
     renderAll();
     showToast('모든 데이터를 초기화했습니다.');
   });
@@ -6359,9 +7072,16 @@
     }
   });
 
+  document.getElementById('btnCloudSync').addEventListener('click', () => window.openCloudModal());
+  document.getElementById('btnCloudRefresh').addEventListener('click', () => window.cloudPullLatest());
+  document.getElementById('cloudPasscode').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !cloud.connected) window.cloudConnectAndLoad();
+  });
+
   // Initial load
   loadState();
   renderAll();
+  initCloudOnStartup();
 })();
 </script>
 </body>
