@@ -1484,6 +1484,79 @@
     margin: 0;
     cursor: pointer;
   }
+  .badge-billed {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #7dd3fc;
+  }
+  .badge-paid {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #86efac;
+  }
+  .settle-checks {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .settle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.14s ease;
+  }
+  .settle-pill input[type="checkbox"] {
+    margin: 0;
+    width: 12px;
+    height: 12px;
+    cursor: pointer;
+    accent-color: #0284c7;
+  }
+  .settle-pill.billed {
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+    color: #0369a1;
+  }
+  .settle-pill.paid {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #15803d;
+  }
+  .settle-pill.paid input[type="checkbox"] {
+    accent-color: #16a34a;
+  }
+  .settle-pill.pending-warn {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #b45309;
+  }
+  .detail-settle-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .detail-settle-arrow {
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+  }
 
   /* Cloud Sync */
   .btn-cloud-on {
@@ -1640,6 +1713,7 @@
           <span>완료 계약 숨기기</span>
           <span id="completedCountBadge" class="badge badge-neutral num" style="font-size:10.5px; padding:1px 6px;">0건</span>
         </label>
+        <button type="button" class="btn btn-xs" id="btnUnsettledCompleted" style="display:none; background:#fffbeb; border-color:#fcd34d; color:#b45309; font-weight:700;" onclick="filterUnsettledCompleted()" title="완료된 계약 중 아직 미청구·미입금인 건만 보기"></button>
         <button type="button" class="btn btn-xs btn-soft" onclick="selectAllCompanies()">전체 선택</button>
         <button type="button" class="btn btn-xs" onclick="clearAllCompanies()">전체 해제</button>
       </div>
@@ -1734,6 +1808,8 @@
           <button class="chip" data-filter="longterm">장기계속</button>
           <button class="chip" data-filter="warn">확인필요</button>
           <button class="chip" data-filter="completed">완료(준공)</button>
+          <button class="chip" data-filter="unsettled">미청구·미입금</button>
+          <button class="chip" data-filter="paid">입금완료</button>
         </div>
         <div class="sort-row">
           <span id="sidebarCount">사업 0건</span>
@@ -2130,6 +2206,7 @@
     advancePayments: {},
     consortiums: {},
     completedStatus: {}, // { [groupId]: true (수동완료) | false (수동진행중) }
+    settlementStatus: {}, // { [groupId]: { billed, billedDate, paid, paidDate } }
     hideCompleted: false,
     selectedCompanies: null, // null = all selected; [] = none selected; [keys] = active filter
     availableCompanies: [],
@@ -2366,7 +2443,8 @@
         groupTitles: state.groupTitles,
         advancePayments: state.advancePayments,
         consortiums: state.consortiums,
-        completedStatus: state.completedStatus
+        completedStatus: state.completedStatus,
+        settlementStatus: state.settlementStatus
       }));
       const pill = document.getElementById('autosavePill');
       if (state.docs.length > 0) {
@@ -2393,6 +2471,7 @@
         state.advancePayments = parsed.advancePayments || {};
         state.consortiums = parsed.consortiums || {};
         state.completedStatus = parsed.completedStatus || {};
+        state.settlementStatus = parsed.settlementStatus || {};
         if (state.docs.length > 0) {
           document.getElementById('autosavePill').style.display = 'inline-flex';
         }
@@ -2544,7 +2623,8 @@
       groupTitles: state.groupTitles,
       advancePayments: state.advancePayments,
       consortiums: state.consortiums,
-      completedStatus: state.completedStatus
+      completedStatus: state.completedStatus,
+      settlementStatus: state.settlementStatus
     };
   }
   function applySyncPayload(payload) {
@@ -2556,6 +2636,7 @@
       state.advancePayments = (p.advancePayments && typeof p.advancePayments === 'object') ? p.advancePayments : {};
       state.consortiums = (p.consortiums && typeof p.consortiums === 'object') ? p.consortiums : {};
       state.completedStatus = (p.completedStatus && typeof p.completedStatus === 'object') ? p.completedStatus : {};
+      state.settlementStatus = (p.settlementStatus && typeof p.settlementStatus === 'object') ? p.settlementStatus : {};
       state.selectedCompanies = null;
       state.completionPeriod = 'all';
       state.completionMonth = 'all';
@@ -2625,7 +2706,8 @@
       groupTitles: { ...(r.groupTitles || {}), ...(l.groupTitles || {}) },
       advancePayments: advMerged,
       consortiums: { ...(r.consortiums || {}), ...(l.consortiums || {}) },
-      completedStatus: { ...(r.completedStatus || {}), ...(l.completedStatus || {}) }
+      completedStatus: { ...(r.completedStatus || {}), ...(l.completedStatus || {}) },
+      settlementStatus: { ...(r.settlementStatus || {}), ...(l.settlementStatus || {}) }
     };
   }
   function updateCloudUi() {
@@ -3631,7 +3713,13 @@
     const isCompleted = (manual === true) ? true : (manual === false ? false : autoCompleted);
     const source = (manual === true) ? 'manual' : (manual === false ? 'manual_active' : (autoCompleted ? 'auto' : 'active'));
     const label = isCompleted ? (source === 'auto' ? '완료(자동)' : '완료(준공)') : '진행중';
-    return { isCompleted, autoCompleted, manual, source, label, finalEndDate };
+    const st = (state.settlementStatus && state.settlementStatus[g.id]) || {};
+    const paid = !!st.paid;
+    const billed = !!(st.billed || paid);
+    const billedDate = billed ? (st.billedDate || st.paidDate || '') : '';
+    const paidDate = paid ? (st.paidDate || '') : '';
+    const isUnsettledCompleted = isCompleted && (!billed || !paid);
+    return { isCompleted, autoCompleted, manual, source, label, finalEndDate, billed, billedDate, paid, paidDate, isUnsettledCompleted };
   }
 
   window.toggleGroupCompleted = function(groupId) {
@@ -3648,10 +3736,60 @@
 
   window.toggleHideCompleted = function(checked) {
     state.hideCompleted = !!checked;
-    if (state.hideCompleted && state.filter === 'completed') {
+    if (state.hideCompleted && (state.filter === 'completed' || state.filter === 'unsettled' || state.filter === 'paid')) {
       state.filter = 'all';
       document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-filter') === 'all'));
     }
+    renderAll();
+  };
+
+  window.toggleSettlementFlag = function(groupId, field) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g) return;
+    const cur = (state.settlementStatus && state.settlementStatus[g.id]) || {};
+    const today = new Date().toISOString().slice(0, 10);
+    let billed = !!cur.billed;
+    let billedDate = cur.billedDate || '';
+    let paid = !!cur.paid;
+    let paidDate = cur.paidDate || '';
+    let toastMsg = '';
+
+    if (field === 'billed') {
+      if (!billed) {
+        billed = true;
+        billedDate = cur.billedDate || today;
+        toastMsg = '청구 완료로 체크했습니다.';
+      } else {
+        billed = false;
+        billedDate = '';
+        paid = false;
+        paidDate = '';
+        toastMsg = '청구 완료를 해제했습니다.';
+      }
+    } else if (field === 'paid') {
+      if (!paid) {
+        paid = true;
+        paidDate = cur.paidDate || today;
+        billed = true;
+        billedDate = cur.billedDate || today;
+        toastMsg = '입금 완료로 체크했습니다. (청구 완료 함께 반영)';
+      } else {
+        paid = false;
+        paidDate = '';
+        toastMsg = '입금 완료를 해제했습니다.';
+      }
+    }
+
+    state.settlementStatus[g.id] = { billed, billedDate, paid, paidDate };
+    saveState();
+    renderAll();
+    if (toastMsg) showToast(toastMsg);
+  };
+
+  window.filterUnsettledCompleted = function() {
+    state.hideCompleted = false;
+    state.filter = 'unsettled';
+    document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-filter') === 'unsettled'));
     renderAll();
   };
 
@@ -3942,6 +4080,16 @@
     if (cBadge) {
       cBadge.textContent = `${completedTotal}건`;
       cBadge.className = `badge num ${completedTotal > 0 ? 'badge-done' : 'badge-neutral'}`;
+    }
+    const unsettledCompleted = state.groups.filter(g => g.status && g.status.isUnsettledCompleted).length;
+    const unsettledBtn = document.getElementById('btnUnsettledCompleted');
+    if (unsettledBtn) {
+      if (unsettledCompleted > 0) {
+        unsettledBtn.style.display = 'inline-flex';
+        unsettledBtn.textContent = `완료·미입금 ${unsettledCompleted}건`;
+      } else {
+        unsettledBtn.style.display = 'none';
+      }
     }
 
     const isAll = state.selectedCompanies === null;
@@ -4457,16 +4605,30 @@
         ? `<div class="flow-summary">${flowSteps.join('<span class="flow-arrow">→</span>')}</div>`
         : `<span style="color:#94a3b8; font-size:12px;">최초 계약 유지 (변경 없음)</span>`;
 
+      const st = g.status || {};
+      const billWarn = st.isCompleted && !st.billed ? ' pending-warn' : '';
+      const payWarn = st.isCompleted && st.billed && !st.paid ? ' pending-warn' : '';
+
       return `
-        <tr class="${sel}${g.status && g.status.isCompleted ? ' row-completed' : ''}" data-gid="${esc(g.id)}">
+        <tr class="${sel}${st.isCompleted ? ' row-completed' : ''}" data-gid="${esc(g.id)}">
           <td style="min-width:210px; max-width:280px;">
             <div style="font-weight:700; color:#0f172a; margin-bottom:3px; word-break:keep-all;">${esc(g.title)}</div>
             <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:2px; align-items:center;">
-              ${g.status && g.status.isCompleted ? `<span class="badge badge-done">${esc(g.status.label)}</span>` : ''}
+              ${st.isCompleted ? `<span class="badge badge-done">${esc(st.label)}</span>` : ''}
               ${g.isLongTerm ? `<span class="badge badge-long">${esc(longLabel)}</span>` : `<span class="badge badge-init">단년도</span>`}
               ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint" title="${esc(g.consortium.summaryText)}">협정 ${g.consortium.members.length}사</span>` : ''}
               ${g.warnCount > 0 ? `<span class="badge badge-warn">확인 ${g.warnCount}</span>` : ''}
-              <button type="button" class="btn btn-xs" style="padding:1px 6px; font-size:10.5px;" onclick="event.stopPropagation(); toggleGroupCompleted('${esc(g.id)}')">${g.status && g.status.isCompleted ? '진행중 복원' : '완료 처리'}</button>
+              <button type="button" class="btn btn-xs" style="padding:1px 6px; font-size:10.5px;" onclick="event.stopPropagation(); toggleGroupCompleted('${esc(g.id)}')">${st.isCompleted ? '진행중 복원' : '완료 처리'}</button>
+            </div>
+            <div class="settle-checks" onclick="event.stopPropagation()">
+              <label class="settle-pill ${st.billed ? 'billed' : billWarn}" title="${st.billed && st.billedDate ? '청구완료일: ' + esc(st.billedDate) : '청구 완료 여부 체크'}">
+                <input type="checkbox" ${st.billed ? 'checked' : ''} onchange="toggleSettlementFlag('${esc(g.id)}', 'billed')">
+                <span>${st.billed ? '청구완료' : (st.isCompleted ? '미청구' : '청구')}</span>
+              </label>
+              <label class="settle-pill ${st.paid ? 'paid' : payWarn}" title="${st.paid && st.paidDate ? '입금완료일: ' + esc(st.paidDate) : '입금 완료 여부 체크'}">
+                <input type="checkbox" ${st.paid ? 'checked' : ''} onchange="toggleSettlementFlag('${esc(g.id)}', 'paid')">
+                <span>${st.paid ? '입금완료' : (st.isCompleted ? '미입금' : '입금')}</span>
+              </label>
             </div>
             <div style="font-size:11.5px; color:var(--ink-muted);">${esc(g.client || '발주처 미상')}</div>
           </td>
@@ -4533,6 +4695,8 @@
       if (state.filter === 'longterm' && !g.isLongTerm) return false;
       if (state.filter === 'warn' && g.warnCount === 0) return false;
       if (state.filter === 'completed' && !(g.status && g.status.isCompleted)) return false;
+      if (state.filter === 'unsettled' && !(g.status && g.status.isUnsettledCompleted)) return false;
+      if (state.filter === 'paid' && !(g.status && g.status.paid)) return false;
       if (q && !g.searchBlob.includes(q)) return false;
       return true;
     });
@@ -4597,6 +4761,7 @@
           </div>
           <div class="proj-badges">
             ${g.status && g.status.isCompleted ? `<span class="badge badge-done">${esc(g.status.label)}</span>` : ''}
+            ${g.status && g.status.paid ? `<span class="badge badge-paid">입금완료</span>` : (g.status && g.status.billed ? `<span class="badge badge-billed">청구완료</span>${g.status.isCompleted ? ` <span class="badge badge-warn">미입금</span>` : ''}` : (g.status && g.status.isCompleted ? `<span class="badge badge-warn">미청구</span>` : ''))}
             ${g.isLongTerm ? `<span class="badge badge-long">${esc(longLabel)}</span>` : `<span class="badge badge-init">단년도</span>`}
             ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint" title="${esc(g.consortium.summaryText)}">협정 ${g.consortium.members.length}사</span>` : ''}
             ${g.changeCount > 0 ? `<span class="badge badge-change">변경 ${g.changeCount}회</span>` : `<span class="badge badge-neutral">문서 ${g.docCount}건</span>`}
@@ -4699,6 +4864,7 @@
             <h2 class="detail-title">${esc(g.title)}</h2>
             <button class="btn btn-xs" onclick="renameProject('${esc(g.id)}')" title="표시 이름 변경">이름 수정</button>
             ${g.status && g.status.isCompleted ? `<span class="badge badge-done">${esc(g.status.label)}</span>` : ''}
+            ${g.status && g.status.paid ? `<span class="badge badge-paid">입금완료</span>` : (g.status && g.status.billed ? `<span class="badge badge-billed">청구완료</span>` : '')}
             ${g.isLongTerm ? `<span class="badge badge-long">장기계속계약</span>` : `<span class="badge badge-init">단년도계약</span>`}
             ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint">공동도급 · ${g.consortium.members.length}개사</span>` : ''}
             ${g.warnCount > 0 ? `<span class="badge badge-warn">확인 필요 ${g.warnCount}건</span>` : ''}
@@ -4707,6 +4873,23 @@
             <span>발주처: <strong>${esc(g.client || '-')}</strong></span>
             <span>계약상대자: <strong>${esc(g.contractor || '-')}</strong></span>
             <span class="num">최근 기준일: <strong>${esc(g.latestDate || '-')}</strong></span>
+          </div>
+          <div class="detail-settle-bar">
+            <span style="font-size:11.5px; font-weight:700; color:#475569;">정산 진행 체크:</span>
+            <label class="settle-pill ${g.status && g.status.isCompleted ? 'paid' : ''}">
+              <input type="checkbox" ${g.status && g.status.isCompleted ? 'checked' : ''} onchange="toggleGroupCompleted('${esc(g.id)}')">
+              <span>1. 계약완료(준공)</span>
+            </label>
+            <span class="detail-settle-arrow">→</span>
+            <label class="settle-pill ${g.status && g.status.billed ? 'billed' : (g.status && g.status.isCompleted ? 'pending-warn' : '')}">
+              <input type="checkbox" ${g.status && g.status.billed ? 'checked' : ''} onchange="toggleSettlementFlag('${esc(g.id)}', 'billed')">
+              <span>2. 청구완료${g.status && g.status.billedDate ? ` (${esc(g.status.billedDate)})` : ''}</span>
+            </label>
+            <span class="detail-settle-arrow">→</span>
+            <label class="settle-pill ${g.status && g.status.paid ? 'paid' : (g.status && g.status.isCompleted && g.status.billed ? 'pending-warn' : '')}">
+              <input type="checkbox" ${g.status && g.status.paid ? 'checked' : ''} onchange="toggleSettlementFlag('${esc(g.id)}', 'paid')">
+              <span>3. 입금완료${g.status && g.status.paidDate ? ` (${esc(g.status.paidDate)})` : ''}</span>
+            </label>
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -5392,6 +5575,10 @@
       if (state.completedStatus[unifiedId] === undefined) {
         if (state.completedStatus[tgtG.id] !== undefined) state.completedStatus[unifiedId] = state.completedStatus[tgtG.id];
         else if (state.completedStatus[srcG.id] !== undefined) state.completedStatus[unifiedId] = state.completedStatus[srcG.id];
+      }
+      if (!state.settlementStatus[unifiedId]) {
+        if (state.settlementStatus[tgtG.id]) state.settlementStatus[unifiedId] = state.settlementStatus[tgtG.id];
+        else if (state.settlementStatus[srcG.id]) state.settlementStatus[unifiedId] = state.settlementStatus[srcG.id];
       }
       state.selectedGroupId = unifiedId;
       showToast('두 사업을 하나로 병합했습니다.');
@@ -6699,7 +6886,7 @@
       '사업명', '발주처', '계약상대자', '장기계속여부', '차수', '구분',
       '기준일', '계약번호', '총괄계약금액', '금차계약금액', '직전대비_금액증감',
       '착수일', '완료일', '직전대비_완료일변화(일)', '총괄완료일',
-      '계약보증금', '공동도급_구성', '계약상태', '금차년도_선금합계', '금차년도_기성합계', '금차년도_선금기성합계', '선금_반환여부', '금차년도_청구잔액', '선금기성_상세내역',
+      '계약보증금', '공동도급_구성', '계약상태', '청구완료', '입금완료', '금차년도_선금합계', '금차년도_기성합계', '금차년도_선금기성합계', '선금_반환여부', '금차년도_청구잔액', '선금기성_상세내역',
       '주요변경사항', '변경사유', '원본파일명'
     ];
     const lines = [headers.map(csvCell).join(',')];
@@ -6726,6 +6913,8 @@
             parseMoney(d['계약보증금']) ?? '',
             (g.consortium && g.consortium.enabled) ? g.consortium.summaryText : '단독계약',
             (g.status && g.status.label) ? g.status.label : '진행중',
+            (g.status && g.status.billed) ? ('완료' + (g.status.billedDate ? ' (' + g.status.billedDate + ')' : '')) : '미청구',
+            (g.status && g.status.paid) ? ('완료' + (g.status.paidDate ? ' (' + g.status.paidDate + ')' : '')) : '미입금',
             (g.adv && g.adv.advanceSum > 0) ? g.adv.advanceSum : '',
             (g.adv && g.adv.progressSum > 0) ? g.adv.progressSum : '',
             (g.adv && g.adv.totalClaimed > 0) ? g.adv.totalClaimed : '',
@@ -6753,7 +6942,7 @@
       showToast('저장할 데이터가 없습니다.');
       return;
     }
-    const payload = { version: 3, exportedAt: new Date().toISOString(), docs: state.docs, groupTitles: state.groupTitles, advancePayments: state.advancePayments, consortiums: state.consortiums, completedStatus: state.completedStatus };
+    const payload = { version: 3, exportedAt: new Date().toISOString(), docs: state.docs, groupTitles: state.groupTitles, advancePayments: state.advancePayments, consortiums: state.consortiums, completedStatus: state.completedStatus, settlementStatus: state.settlementStatus };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -6776,6 +6965,7 @@
       state.advancePayments = parsed.advancePayments || {};
       state.consortiums = parsed.consortiums || {};
       state.completedStatus = parsed.completedStatus || {};
+      state.settlementStatus = parsed.settlementStatus || {};
       state.selectedCompanies = null;
       state.completionPeriod = 'all';
       state.completionMonth = 'all';
@@ -7035,6 +7225,7 @@
     state.advancePayments = {};
     state.consortiums = {};
     state.completedStatus = {};
+    state.settlementStatus = {};
     state.selectedCompanies = null;
     state.completionPeriod = 'all';
     state.completionMonth = 'all';
@@ -7104,6 +7295,7 @@
     state.advancePayments = {};
     state.consortiums = {};
     state.completedStatus = {};
+    state.settlementStatus = {};
     state.selectedCompanies = null;
     state.completionPeriod = 'all';
     state.completionMonth = 'all';
@@ -7169,7 +7361,7 @@
     if (!btn) return;
     state.filter = btn.getAttribute('data-filter');
     document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.toggle('active', c === btn));
-    if (state.filter === 'completed' && state.hideCompleted) {
+    if ((state.filter === 'completed' || state.filter === 'unsettled' || state.filter === 'paid') && state.hideCompleted) {
       state.hideCompleted = false;
       renderAll();
       return;
