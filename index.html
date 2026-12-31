@@ -1494,6 +1494,58 @@
     color: #15803d;
     border-color: #86efac;
   }
+  .badge-paused {
+    background: #fff7ed;
+    color: #c2410c;
+    border-color: #fdba74;
+  }
+  .overview-table tr.row-paused td {
+    background: #fffaf5;
+  }
+  .overview-table tr.row-paused:hover td {
+    background: #ffedd5;
+  }
+  .proj-item.is-paused {
+    border-left: 3px solid #f97316;
+    background: #fffaf5;
+  }
+  .dday-pill.paused {
+    background: #fff7ed;
+    color: #c2410c;
+    border-color: #fdba74;
+  }
+  .settle-pill.paused {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #c2410c;
+  }
+  .settle-pill.paused input[type="checkbox"] {
+    accent-color: #ea580c;
+  }
+  .pause-date-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #9a3412;
+  }
+  .pause-date-input {
+    font-size: 11px;
+    padding: 1px 5px;
+    border: 1px solid #fdba74;
+    border-radius: 5px;
+    background: #fff;
+    color: #9a3412;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .pause-date-input:focus {
+    outline: none;
+    border-color: #ea580c;
+    box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.15);
+  }
   .settle-checks {
     display: inline-flex;
     align-items: center;
@@ -1714,6 +1766,7 @@
           <span id="completedCountBadge" class="badge badge-neutral num" style="font-size:10.5px; padding:1px 6px;">0건</span>
         </label>
         <button type="button" class="btn btn-xs" id="btnUnsettledCompleted" style="display:none; background:#fffbeb; border-color:#fcd34d; color:#b45309; font-weight:700;" onclick="filterUnsettledCompleted()" title="완료된 계약 중 아직 미청구·미입금인 건만 보기"></button>
+        <button type="button" class="btn btn-xs" id="btnPausedCount" style="display:none; background:#fff7ed; border-color:#fdba74; color:#c2410c; font-weight:700;" onclick="filterPausedContracts()" title="진행 중지된 계약만 보기"></button>
         <button type="button" class="btn btn-xs btn-soft" onclick="selectAllCompanies()">전체 선택</button>
         <button type="button" class="btn btn-xs" onclick="clearAllCompanies()">전체 해제</button>
       </div>
@@ -1810,6 +1863,7 @@
           <button class="chip" data-filter="completed">완료(준공)</button>
           <button class="chip" data-filter="unsettled">미청구·미입금</button>
           <button class="chip" data-filter="paid">입금완료</button>
+          <button class="chip" data-filter="paused">중지</button>
         </div>
         <div class="sort-row">
           <span id="sidebarCount">사업 0건</span>
@@ -2207,6 +2261,7 @@
     consortiums: {},
     completedStatus: {}, // { [groupId::year]: true (수동완료) | false (수동진행중) } (legacy [groupId] compatible)
     settlementStatus: {}, // { [groupId::year]: { billed, billedDate, paid, paidDate } } (legacy [groupId] compatible)
+    pausedStatus: {}, // { [groupId::year]: { paused: true, pausedDate: 'YYYY-MM-DD' } }
     hideCompleted: false,
     selectedCompanies: null, // null = all selected; [] = none selected; [keys] = active filter
     availableCompanies: [],
@@ -2444,7 +2499,8 @@
         advancePayments: state.advancePayments,
         consortiums: state.consortiums,
         completedStatus: state.completedStatus,
-        settlementStatus: state.settlementStatus
+        settlementStatus: state.settlementStatus,
+        pausedStatus: state.pausedStatus
       }));
       const pill = document.getElementById('autosavePill');
       if (state.docs.length > 0) {
@@ -2472,6 +2528,7 @@
         state.consortiums = parsed.consortiums || {};
         state.completedStatus = parsed.completedStatus || {};
         state.settlementStatus = parsed.settlementStatus || {};
+        state.pausedStatus = parsed.pausedStatus || {};
         if (state.docs.length > 0) {
           document.getElementById('autosavePill').style.display = 'inline-flex';
         }
@@ -2624,7 +2681,8 @@
       advancePayments: state.advancePayments,
       consortiums: state.consortiums,
       completedStatus: state.completedStatus,
-      settlementStatus: state.settlementStatus
+      settlementStatus: state.settlementStatus,
+      pausedStatus: state.pausedStatus
     };
   }
   function applySyncPayload(payload) {
@@ -2637,6 +2695,7 @@
       state.consortiums = (p.consortiums && typeof p.consortiums === 'object') ? p.consortiums : {};
       state.completedStatus = (p.completedStatus && typeof p.completedStatus === 'object') ? p.completedStatus : {};
       state.settlementStatus = (p.settlementStatus && typeof p.settlementStatus === 'object') ? p.settlementStatus : {};
+      state.pausedStatus = (p.pausedStatus && typeof p.pausedStatus === 'object') ? p.pausedStatus : {};
       state.selectedCompanies = null;
       state.completionPeriod = 'all';
       state.completionMonth = 'all';
@@ -2707,7 +2766,8 @@
       advancePayments: advMerged,
       consortiums: { ...(r.consortiums || {}), ...(l.consortiums || {}) },
       completedStatus: { ...(r.completedStatus || {}), ...(l.completedStatus || {}) },
-      settlementStatus: { ...(r.settlementStatus || {}), ...(l.settlementStatus || {}) }
+      settlementStatus: { ...(r.settlementStatus || {}), ...(l.settlementStatus || {}) },
+      pausedStatus: { ...(r.pausedStatus || {}), ...(l.pausedStatus || {}) }
     };
   }
   function updateCloudUi() {
@@ -3869,7 +3929,7 @@
     }
   }
 
-  function collectOtherYearStatusRecords(g, activeYear, activeCompKey, activeSettleKey) {
+  function collectOtherYearStatusRecords(g, activeYear, activeCompKey, activeSettleKey, activePauseKey) {
     const prefix = `${g.id}::`;
     const yrSet = new Set();
     const scanMap = (map) => {
@@ -3882,10 +3942,12 @@
     };
     scanMap(state.completedStatus);
     scanMap(state.settlementStatus);
+    scanMap(state.pausedStatus);
 
     const hasLegacyComp = state.completedStatus && Object.prototype.hasOwnProperty.call(state.completedStatus, g.id) && activeCompKey !== g.id;
     const hasLegacySettle = state.settlementStatus && Object.prototype.hasOwnProperty.call(state.settlementStatus, g.id) && activeSettleKey !== g.id;
-    const legYr = (hasLegacyComp || hasLegacySettle) ? getLegacyStatusYear(g) : '';
+    const hasLegacyPause = state.pausedStatus && Object.prototype.hasOwnProperty.call(state.pausedStatus, g.id) && activePauseKey !== g.id;
+    const legYr = (hasLegacyComp || hasLegacySettle || hasLegacyPause) ? getLegacyStatusYear(g) : '';
     if (legYr && /^\d{4}$/.test(legYr)) yrSet.add(legYr);
 
     const records = [];
@@ -3893,19 +3955,24 @@
     for (const yr of sortedYrs) {
       if (yr === String(activeYear)) continue;
       const k = `${g.id}::${yr}`;
-      if (k === activeCompKey || k === activeSettleKey) continue;
+      if (k === activeCompKey || k === activeSettleKey || k === activePauseKey) continue;
       const hasScopedComp = state.completedStatus && Object.prototype.hasOwnProperty.call(state.completedStatus, k);
       const hasScopedSettle = state.settlementStatus && Object.prototype.hasOwnProperty.call(state.settlementStatus, k);
+      const hasScopedPause = state.pausedStatus && Object.prototype.hasOwnProperty.call(state.pausedStatus, k);
       const cVal = hasScopedComp ? state.completedStatus[k] : (hasLegacyComp && yr === legYr ? state.completedStatus[g.id] : undefined);
       const sVal = hasScopedSettle ? state.settlementStatus[k] : (hasLegacySettle && yr === legYr ? state.settlementStatus[g.id] : null);
-      const isCompleted = cVal === true;
+      const pVal = hasScopedPause ? state.pausedStatus[k] : (hasLegacyPause && yr === legYr ? state.pausedStatus[g.id] : null);
+      const ps = (pVal && typeof pVal === 'object') ? pVal : {};
+      const isPaused = !!ps.paused;
+      const pausedDate = isPaused ? (ps.pausedDate || '') : '';
+      const isCompleted = !isPaused && cVal === true;
       const st = (sVal && typeof sVal === 'object') ? sVal : {};
       const paid = !!st.paid;
       const billed = !!(st.billed || paid);
       const billedDate = billed ? (st.billedDate || st.paidDate || '') : '';
       const paidDate = paid ? (st.paidDate || '') : '';
-      if (isCompleted || billed || paid) {
-        records.push({ year: yr, isCompleted, billed, billedDate, paid, paidDate });
+      if (isCompleted || isPaused || billed || paid) {
+        records.push({ year: yr, isCompleted, isPaused, pausedDate, billed, billedDate, paid, paidDate });
       }
     }
     return records;
@@ -3931,12 +3998,19 @@
       if (lpRem === 0) isSettled = true;
     }
 
+    const pauseRes = resolveScopedStatusEntry(state.pausedStatus, g, phaseArr, statusYear);
+    const ps = (pauseRes.found && pauseRes.value && typeof pauseRes.value === 'object') ? pauseRes.value : {};
+    const isPaused = !!ps.paused;
+    const pausedDate = isPaused ? (ps.pausedDate || '') : '';
+
     const compRes = resolveScopedStatusEntry(state.completedStatus, g, phaseArr, statusYear);
     const manual = compRes.found ? compRes.value : undefined;
-    const autoCompleted = isPastEnd && isSettled;
-    const isCompleted = (manual === true) ? true : (manual === false ? false : autoCompleted);
-    const source = (manual === true) ? 'manual' : (manual === false ? 'manual_active' : (autoCompleted ? 'auto' : 'active'));
-    const label = isCompleted ? (source === 'auto' ? '완료(자동)' : '완료(준공)') : '진행중';
+    const autoCompleted = !isPaused && isPastEnd && isSettled;
+    const isCompleted = isPaused ? false : ((manual === true) ? true : (manual === false ? false : autoCompleted));
+    const source = isPaused ? 'paused' : ((manual === true) ? 'manual' : (manual === false ? 'manual_active' : (autoCompleted ? 'auto' : 'active')));
+    const label = isPaused
+      ? (pausedDate ? `중지 (${pausedDate})` : '중지')
+      : (isCompleted ? (source === 'auto' ? '완료(자동)' : '완료(준공)') : '진행중');
 
     const settleRes = resolveScopedStatusEntry(state.settlementStatus, g, phaseArr, statusYear);
     const st = (settleRes.found && settleRes.value && typeof settleRes.value === 'object') ? settleRes.value : {};
@@ -3950,10 +4024,13 @@
     const statusKey = `${g.id}::${statusYear}`;
     const writeCompKey = (compRes.found && !compRes.isLegacy) ? compRes.key : statusKey;
     const writeSettleKey = (settleRes.found && !settleRes.isLegacy) ? settleRes.key : statusKey;
-    const otherYearRecords = collectOtherYearStatusRecords(g, statusYear, compRes.key, settleRes.key);
+    const writePauseKey = (pauseRes.found && !pauseRes.isLegacy) ? pauseRes.key : statusKey;
+    const otherYearRecords = collectOtherYearStatusRecords(g, statusYear, compRes.key, settleRes.key, pauseRes.key);
 
     return {
       isCompleted,
+      isPaused,
+      pausedDate,
       autoCompleted,
       manual,
       source,
@@ -3968,6 +4045,7 @@
       statusKey,
       writeCompKey,
       writeSettleKey,
+      writePauseKey,
       scopePhases: phaseArr,
       phaseLabel,
       otherYearRecords
@@ -3996,11 +4074,64 @@
     if (!state.completedStatus || typeof state.completedStatus !== 'object') state.completedStatus = {};
     migrateLegacyStatusOnWrite(state.completedStatus, g, st.scopePhases, yr);
     state.completedStatus[writeKey] = nextCompleted;
+    if (nextCompleted && state.pausedStatus && typeof state.pausedStatus === 'object') {
+      const writePauseKey = st.writePauseKey || `${g.id}::${yr}`;
+      migrateLegacyStatusOnWrite(state.pausedStatus, g, st.scopePhases, yr);
+      delete state.pausedStatus[writePauseKey];
+    }
     saveState();
     renderAll();
     showToast(nextCompleted
       ? (state.hideCompleted ? `[${yr}년] 계약을 완료(준공) 처리했습니다. (완료 계약 숨김 중)` : `[${yr}년] 계약을 완료(준공) 처리했습니다.`)
       : `[${yr}년] 계약을 진행중 상태로 복원했습니다.`);
+  };
+
+  window.toggleGroupPaused = function(groupId) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g) return;
+    const st = g.status || {};
+    const yr = st.statusYear || String(state.selectedYear);
+    const writePauseKey = st.writePauseKey || `${g.id}::${yr}`;
+    if (!state.pausedStatus || typeof state.pausedStatus !== 'object') state.pausedStatus = {};
+    migrateLegacyStatusOnWrite(state.pausedStatus, g, st.scopePhases, yr);
+
+    if (!st.isPaused) {
+      const today = new Date().toISOString().slice(0, 10);
+      state.pausedStatus[writePauseKey] = { paused: true, pausedDate: today };
+      const writeCompKey = st.writeCompKey || `${g.id}::${yr}`;
+      if (state.completedStatus && state.completedStatus[writeCompKey] === true) {
+        delete state.completedStatus[writeCompKey];
+      }
+      saveState();
+      renderAll();
+      showToast(`[${yr}년] 계약을 중지 처리했습니다. (중지일: ${today} · 날짜 클릭으로 수정 가능)`);
+    } else {
+      delete state.pausedStatus[writePauseKey];
+      saveState();
+      renderAll();
+      showToast(`[${yr}년] 계약 중지를 해제하고 진행중 상태로 재개했습니다.`);
+    }
+  };
+
+  window.setGroupPausedDate = function(groupId, dateVal) {
+    const g = state.groups.find(x => x.id === groupId);
+    if (!g) return;
+    const st = g.status || {};
+    const yr = st.statusYear || String(state.selectedYear);
+    const writePauseKey = st.writePauseKey || `${g.id}::${yr}`;
+    const cleanDate = String(dateVal || '').trim();
+    if (!state.pausedStatus || typeof state.pausedStatus !== 'object') state.pausedStatus = {};
+    migrateLegacyStatusOnWrite(state.pausedStatus, g, st.scopePhases, yr);
+    state.pausedStatus[writePauseKey] = { paused: true, pausedDate: cleanDate };
+    saveState();
+    renderAll();
+    showToast(cleanDate ? `[${yr}년] 중지일을 ${cleanDate}로 저장했습니다.` : `[${yr}년] 중지일을 비웠습니다.`);
+  };
+
+  window.filterPausedContracts = function() {
+    state.filter = 'paused';
+    document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-filter') === 'paused'));
+    renderAll();
   };
 
   window.toggleHideCompleted = function(checked) {
@@ -4316,8 +4447,15 @@
     return map[period] || '전체 기간';
   }
 
-  function formatCompletionDateTag(dateStr, remaining) {
+  function formatCompletionDateTag(dateStr, remaining, status) {
+    if (status && status.isPaused) {
+      const pPill = `<span class="dday-pill paused num">⏸ 중지${status.pausedDate ? ' ' + esc(status.pausedDate) : ''}</span>`;
+      return `<div class="cy-end-tag num">${dateStr ? '완료예정 ' + esc(dateStr) : '금차완료일 미기재'}${pPill}</div>`;
+    }
     if (!dateStr) return `<div class="cy-end-tag">금차완료일 미기재</div>`;
+    if (status && status.isCompleted) {
+      return `<div class="cy-end-tag num">완료 ${esc(dateStr)}</div>`;
+    }
     const today = new Date().toISOString().slice(0, 10);
     const days = diffDays(today, dateStr);
     let pill = '';
@@ -4362,6 +4500,16 @@
         unsettledBtn.textContent = `완료·미입금 ${unsettledCompleted}건`;
       } else {
         unsettledBtn.style.display = 'none';
+      }
+    }
+    const pausedTotal = state.groups.filter(g => g.status && g.status.isPaused).length;
+    const pausedBtn = document.getElementById('btnPausedCount');
+    if (pausedBtn) {
+      if (pausedTotal > 0) {
+        pausedBtn.style.display = 'inline-flex';
+        pausedBtn.textContent = `⏸ 중지 ${pausedTotal}건`;
+      } else {
+        pausedBtn.style.display = 'none';
       }
     }
 
@@ -4965,7 +5113,7 @@
         } else {
           remAmtCell = `<strong class="num" style="color:#065f46;">${fmtWon(cv.remaining)}</strong>`;
         }
-        remAmtCell += formatCompletionDateTag(cy.completionDate, cv.remaining);
+        remAmtCell += formatCompletionDateTag(cy.completionDate, cv.remaining, g.status);
         if (cy.completionDates && cy.completionDates.length > 1) {
           remAmtCell += `<div style="font-size:10.5px; color:var(--ink-muted);">${cy.completionDates.map(x => `${esc(x.label)} ${esc(x.date)}`).join(' · ')}</div>`;
         }
@@ -4986,7 +5134,7 @@
         `;
         const refRemText = (refView.isOver && refView.isReturned) ? '0원 (반환완료)' : fmtWon(refView.remaining);
         remAmtCell = `<div class="num" style="font-weight:600; color:${(refView.isOver && !refView.isReturned) ? 'var(--up)' : '#475569'};">${refRemText}</div>`;
-        remAmtCell += formatCompletionDateTag(g.latestRef.cy.completionDate, refView.remaining);
+        remAmtCell += formatCompletionDateTag(g.latestRef.cy.completionDate, refView.remaining, g.status);
         remAmtCell += `<div style="font-size:10.5px; color:#94a3b8;">${esc(yrTitle)} 합계 미포함</div>`;
       } else {
         advAmtCell = `<span style="color:#94a3b8; font-size:12px;">-</span>`;
@@ -5014,16 +5162,19 @@
       const payWarn = st.isCompleted && st.billed && !st.paid ? ' pending-warn' : '';
 
       return `
-        <tr class="${sel}${st.isCompleted ? ' row-completed' : ''}" data-gid="${esc(g.id)}">
+        <tr class="${sel}${st.isCompleted ? ' row-completed' : ''}${st.isPaused ? ' row-paused' : ''}" data-gid="${esc(g.id)}">
           <td style="min-width:210px; max-width:280px;">
             <div style="font-weight:700; color:#0f172a; margin-bottom:3px; word-break:keep-all;">${esc(g.title)}</div>
             <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:2px; align-items:center;">
+              ${st.isPaused ? `<span class="badge badge-paused">⏸ ${showYrPrefix ? esc(st.statusYear) + '년 ' : ''}${esc(st.label)}</span>` : ''}
               ${st.isCompleted ? `<span class="badge badge-done">${showYrPrefix ? esc(st.statusYear) + '년 ' : ''}${esc(st.label)}</span>` : ''}
               ${g.isLongTerm ? `<span class="badge badge-long">${esc(longLabel)}</span>` : `<span class="badge badge-init">단년도</span>`}
               ${g.consortium && g.consortium.enabled ? `<span class="badge badge-joint" title="${esc(g.consortium.summaryText)}">협정 ${g.consortium.members.length}사</span>` : ''}
               ${g.warnCount > 0 ? `<span class="badge badge-warn">확인 ${g.warnCount}</span>` : ''}
               <button type="button" class="btn btn-xs" style="padding:1px 6px; font-size:10.5px;" title="${esc(stYrTag)}${st.isCompleted ? '진행중으로 복원' : '완료(준공) 처리'}" onclick="event.stopPropagation(); toggleGroupCompleted('${esc(g.id)}')">${st.isCompleted ? '진행중 복원' : '완료 처리'}</button>
+              <button type="button" class="btn btn-xs" style="padding:1px 6px; font-size:10.5px;${st.isPaused ? ' border-color:#fdba74; color:#c2410c; background:#fff7ed;' : ''}" title="${esc(stYrTag)}${st.isPaused ? '중지 해제 (진행중 재개)' : '진행 중지 처리'}" onclick="event.stopPropagation(); toggleGroupPaused('${esc(g.id)}')">${st.isPaused ? '재개' : '중지'}</button>
             </div>
+            ${st.isPaused ? `<div class="pause-date-wrap" onclick="event.stopPropagation()"><span>중지일</span><input type="date" class="pause-date-input" value="${esc(st.pausedDate || '')}" onchange="setGroupPausedDate('${esc(g.id)}', this.value)" title="중지일 선택/수정"></div>` : ''}
             <div class="settle-checks" onclick="event.stopPropagation()">
               <label class="settle-pill ${st.billed ? 'billed' : billWarn}" title="${esc(stYrTag)}${st.billed && st.billedDate ? '청구완료일: ' + esc(st.billedDate) : '청구 완료 여부 체크'}">
                 <input type="checkbox" ${st.billed ? 'checked' : ''} onchange="toggleSettlementFlag('${esc(g.id)}', 'billed')">
@@ -5101,6 +5252,7 @@
       if (state.filter === 'completed' && !(g.status && g.status.isCompleted)) return false;
       if (state.filter === 'unsettled' && !(g.status && g.status.isUnsettledCompleted)) return false;
       if (state.filter === 'paid' && !(g.status && g.status.paid)) return false;
+      if (state.filter === 'paused' && !(g.status && g.status.isPaused)) return false;
       if (q && !g.searchBlob.includes(q)) return false;
       return true;
     });
@@ -5157,13 +5309,14 @@
         : '';
 
       return `
-        <div class="proj-item ${sel}${g.status && g.status.isCompleted ? ' is-completed' : ''}" data-gid="${esc(g.id)}">
+        <div class="proj-item ${sel}${g.status && g.status.isCompleted ? ' is-completed' : ''}${g.status && g.status.isPaused ? ' is-paused' : ''}" data-gid="${esc(g.id)}">
           <div class="proj-title">${esc(g.title)}</div>
           <div class="proj-meta">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(g.client || '발주처 미상')}</span>
             <span class="num" style="flex-shrink:0;">${esc(g.latestDate || '-')}</span>
           </div>
           <div class="proj-badges">
+            ${g.status && g.status.isPaused ? `<span class="badge badge-paused">⏸ ${esc(g.status.label)}</span>` : ''}
             ${g.status && g.status.isCompleted ? `<span class="badge badge-done">${esc(g.status.label)}</span>` : ''}
             ${g.status && g.status.paid ? `<span class="badge badge-paid">입금완료</span>` : (g.status && g.status.billed ? `<span class="badge badge-billed">청구완료</span>${g.status.isCompleted ? ` <span class="badge badge-warn">미입금</span>` : ''}` : (g.status && g.status.isCompleted ? `<span class="badge badge-warn">미청구</span>` : ''))}
             ${g.isLongTerm ? `<span class="badge badge-long">${esc(longLabel)}</span>` : `<span class="badge badge-init">단년도</span>`}
@@ -5271,6 +5424,7 @@
           <div class="detail-title-row">
             <h2 class="detail-title">${esc(g.title)}</h2>
             <button class="btn btn-xs" onclick="renameProject('${esc(g.id)}')" title="표시 이름 변경">이름 수정</button>
+            ${g.status && g.status.isPaused ? `<span class="badge badge-paused">⏸ ${esc(g.status.label)}</span>` : ''}
             ${g.status && g.status.isCompleted ? `<span class="badge badge-done">${esc(g.status.label)}</span>` : ''}
             ${g.status && g.status.paid ? `<span class="badge badge-paid">입금완료</span>` : (g.status && g.status.billed ? `<span class="badge badge-billed">청구완료</span>` : '')}
             ${g.isLongTerm ? `<span class="badge badge-long">장기계속계약</span>` : `<span class="badge badge-init">단년도계약</span>`}
@@ -5284,6 +5438,11 @@
           </div>
           <div class="detail-settle-bar">
             <span style="font-size:11.5px; font-weight:700; color:#475569;">정산 진행 체크 (${esc((g.status && g.status.statusYear) || state.selectedYear)}년${g.status && g.status.phaseLabel ? ' · ' + esc(g.status.phaseLabel) : ''}):</span>
+            <label class="settle-pill ${g.status && g.status.isPaused ? 'paused' : ''}" title="계약 진행 중지 상태 전환">
+              <input type="checkbox" ${g.status && g.status.isPaused ? 'checked' : ''} onchange="toggleGroupPaused('${esc(g.id)}')">
+              <span>⏸ 중지</span>
+            </label>
+            ${g.status && g.status.isPaused ? `<span class="pause-date-wrap" style="margin-top:0;"><span>중지일</span><input type="date" class="pause-date-input" value="${esc(g.status.pausedDate || '')}" onchange="setGroupPausedDate('${esc(g.id)}', this.value)" title="중지일 선택/수정"></span>` : ''}
             <label class="settle-pill ${g.status && g.status.isCompleted ? 'paid' : ''}">
               <input type="checkbox" ${g.status && g.status.isCompleted ? 'checked' : ''} onchange="toggleGroupCompleted('${esc(g.id)}')">
               <span>1. 계약완료(준공)</span>
@@ -5304,6 +5463,7 @@
             <span>타 연도 정산 이력:</span>
             ${g.status.otherYearRecords.map(r => {
               const tags = [];
+              if (r.isPaused) tags.push('중지' + (r.pausedDate ? ' ' + r.pausedDate : ''));
               if (r.isCompleted) tags.push('완료');
               if (r.paid) tags.push('입금완료' + (r.paidDate ? ' ' + r.paidDate : ''));
               else if (r.billed) tags.push('청구완료' + (r.billedDate ? ' ' + r.billedDate : ''));
@@ -5312,6 +5472,7 @@
           </div>` : ''}
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" style="${g.status && g.status.isPaused ? 'border-color:#fdba74; color:#c2410c; background:#fff7ed;' : ''}" onclick="toggleGroupPaused('${esc(g.id)}')">${g.status && g.status.isPaused ? '▶ 중지 해제(재개)' : '⏸ 중지 처리'}</button>
           <button class="btn btn-sm ${g.status && g.status.isCompleted ? 'btn-soft' : ''}" onclick="toggleGroupCompleted('${esc(g.id)}')">${g.status && g.status.isCompleted ? '↺ 진행중으로 복원' : '✓ 완료(준공) 처리'}</button>
           <button class="btn btn-sm btn-soft" onclick="openConsortiumModal('${esc(g.id)}')">${g.consortium && g.consortium.enabled ? '협정(도급사) 수정' : '협정(공동도급) 설정'}</button>
           ${otherGroupsCount > 0 ? `<button class="btn btn-sm" onclick="openMergeModal('${esc(g.id)}')">다른 사업과 병합</button>` : ''}
@@ -5359,7 +5520,7 @@
               ${dispAdv.ratio !== null ? `<span class="badge badge-down num" style="font-size:10px; padding:1px 5px;">합계 ${dispAdv.ratio.toFixed(1)}%</span>` : ''}
             </div>
             <div class="sum-main num" style="color:${(dispAdv.isOver && !dispAdv.isReturned) ? 'var(--up)' : '#065f46'};">잔액 ${fmtWon(dispAdv.remaining)}</div>
-            ${dispCy.completionDate ? formatCompletionDateTag(dispCy.completionDate, dispAdv.remaining) : ''}
+            ${dispCy.completionDate ? formatCompletionDateTag(dispCy.completionDate, dispAdv.remaining, g.status) : ''}
             ${dispAdv.isOver && dispAdv.isReturned
               ? `<div class="sum-delta"><span class="badge badge-down num">초과분 ${fmtWon(dispAdv.excessAmount)} 반환 완료</span><button type="button" class="btn btn-xs" onclick="toggleAdvanceReturned('${esc(g.id)}', ${useRef ? 'true' : 'false'})">반환 취소</button></div>`
               : (dispAdv.isOver
@@ -6015,6 +6176,8 @@
       transferScoped(state.completedStatus, srcG.id, unifiedId, getLegacyStatusYear(srcG));
       transferScoped(state.settlementStatus, tgtG.id, unifiedId, getLegacyStatusYear(tgtG));
       transferScoped(state.settlementStatus, srcG.id, unifiedId, getLegacyStatusYear(srcG));
+      transferScoped(state.pausedStatus, tgtG.id, unifiedId, getLegacyStatusYear(tgtG));
+      transferScoped(state.pausedStatus, srcG.id, unifiedId, getLegacyStatusYear(srcG));
       state.selectedGroupId = unifiedId;
       showToast('두 사업을 하나로 병합했습니다.');
     } else {
@@ -6052,6 +6215,7 @@
           const tgtLegYr = getLegacyStatusYear(tgtG);
           transferScoped(state.completedStatus, tgtG.id, unifiedId, tgtLegYr);
           transferScoped(state.settlementStatus, tgtG.id, unifiedId, tgtLegYr);
+          transferScoped(state.pausedStatus, tgtG.id, unifiedId, tgtLegYr);
         }
         tgtG.phases.flatMap(p => p.steps).forEach(s => { s.doc.manualGroupId = unifiedId; });
         doc.manualGroupId = unifiedId;
@@ -7415,7 +7579,7 @@
       showToast('저장할 데이터가 없습니다.');
       return;
     }
-    const payload = { version: 3, exportedAt: new Date().toISOString(), docs: state.docs, groupTitles: state.groupTitles, advancePayments: state.advancePayments, consortiums: state.consortiums, completedStatus: state.completedStatus, settlementStatus: state.settlementStatus };
+    const payload = { version: 3, exportedAt: new Date().toISOString(), docs: state.docs, groupTitles: state.groupTitles, advancePayments: state.advancePayments, consortiums: state.consortiums, completedStatus: state.completedStatus, settlementStatus: state.settlementStatus, pausedStatus: state.pausedStatus };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -7439,6 +7603,7 @@
       state.consortiums = parsed.consortiums || {};
       state.completedStatus = parsed.completedStatus || {};
       state.settlementStatus = parsed.settlementStatus || {};
+      state.pausedStatus = parsed.pausedStatus || {};
       state.selectedCompanies = null;
       state.completionPeriod = 'all';
       state.completionMonth = 'all';
@@ -7699,6 +7864,7 @@
     state.consortiums = {};
     state.completedStatus = {};
     state.settlementStatus = {};
+    state.pausedStatus = {};
     state.selectedCompanies = null;
     state.completionPeriod = 'all';
     state.completionMonth = 'all';
@@ -7769,6 +7935,7 @@
     state.consortiums = {};
     state.completedStatus = {};
     state.settlementStatus = {};
+    state.pausedStatus = {};
     state.selectedCompanies = null;
     state.completionPeriod = 'all';
     state.completionMonth = 'all';
